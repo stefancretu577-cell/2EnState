@@ -181,7 +181,7 @@ body.term #caption{bottom:auto;top:70px}
 <div class="meter"><div class="mh"><span>SUSPICION</span><span id="susTxt">LOW</span></div><div class="bar"><div id="susFill"></div></div></div></div>
 <div id="pops" class="hud"></div><div id="typedBar"></div><div id="micChip"><span class="d"></span><span id="micChipTxt">BOOTH CLOSED</span></div><div id="obj" class="hud"><div class="ot">OBJECTIVE</div><div id="objTxt"></div></div><div id="suggest" class="hud"></div><div id="slam" class="hud"></div><div id="flash"></div>
 <div id="dayCard"><div class="d1">U.S. CUSTOMS &amp; BORDER PROTECTION</div><div class="d2">NIGHT SHIFT</div><div class="d3">SFO INTERNATIONAL · TERMINAL A · 22:40 · 23 NOV 2026</div></div>
-<div id="hint" class="hud">🖱 Look around · <b>Hold SPACE</b> to speak · <b>T</b> / click the monitor = terminal (checklist, transcript, decision)<br>Click passports to hold them up · Click a line to point at it · <b>A / S / D</b> or the stamps to decide · <b>N</b> = next</div>
+<div id="hint" class="hud">🖱 Look around · <b>Just speak</b> — the mic is open · <b>T</b> / click the monitor = terminal (checklist, transcript, decision)<br>Click passports to hold them up · Click a line to point at it · <b>A / S / D</b> or the stamps to decide · <b>N</b> = next</div>
 <div id="caption" class="hud"></div>
 <div id="toast" class="hud"></div>
 
@@ -210,7 +210,7 @@ body.term #caption{bottom:auto;top:70px}
   <h1>VOICE BORDER</h1>
   <div style="letter-spacing:3px;font-size:11px;color:#8a96a8;margin-bottom:18px">U.S. CUSTOMS &amp; BORDER PROTECTION · SFO · NIGHT SHIFT</div>
   <p>You are a CBP officer at primary inspection. Travelers will step up to your booth.</p>
-  <p><b>Talk to them.</b> Hold <b>SPACE</b> and speak naturally — ask anything, follow up, challenge them. Cover the five checklist topics, then decide: <b style="color:#4caf6a">ADMIT</b>, <b style="color:#e0a83a">SECONDARY</b> or <b style="color:#d0473f">DENY</b>.</p>
+  <p><b>Talk to them.</b> Just <b>speak</b> — the mic is open. Ask anything, follow up, challenge them. Cover the five checklist topics, then decide: <b style="color:#4caf6a">ADMIT</b>, <b style="color:#e0a83a">SECONDARY</b> or <b style="color:#d0473f">DENY</b>.</p>
   <p id="introMode" style="font-size:12.5px;color:#8a96a8"></p>
   <button id="startBtn" disabled>START SHIFT</button><span id="loading" style="margin-left:12px;font-size:12px;color:#8a96a8">Loading booth…</span>
 </div></div>
@@ -238,12 +238,12 @@ const MEMBERS = Object.fromEntries(ENCOUNTERS.flatMap(e => e.members.map(m => [m
 $("total").textContent = ENCOUNTERS.length;
 
 /* ================= voice engine (ElevenLabs swap-in) ================= */
-const forced = new URLSearchParams(location.search).get("voice");
+
 const cfg = await fetch("/api/config").then(r => r.json()).catch(() => ({}));
-const ENGINE = forced || (cfg.elevenlabs ? "elevenlabs" : "scripted");
-const { createVoice } = await import(ENGINE === "elevenlabs" ? "./voice-elevenlabs.js" : "./voice-scripted.js");
-$("modeTag").textContent = ENGINE === "elevenlabs" ? "🎙 ElevenLabs live" : "scripted voice";
-$("introMode").textContent = ENGINE === "elevenlabs" ? "Travelers are live ElevenLabs voice agents with open-mic conversation." : "Prototype voice mode: your speech is transcribed by the browser (Chrome) and travelers answer with placeholder voices. ElevenLabs agents plug in via voice-elevenlabs.js.";
+const ENGINE = "elevenlabs"; // travelers speak only through ElevenLabs agents
+const { createVoice } = await import("./voice-elevenlabs.js");
+$("modeTag").textContent = "🎙 ElevenLabs live";
+$("introMode").textContent = "Every traveler is a live ElevenLabs voice agent. Allow the microphone — then just talk, like at a real booth.";
 
 /* ================= renderer / scene ================= */
 const renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true });
@@ -396,11 +396,18 @@ box(1.7, .04, .95, pbr("desk", [2, 1.2], { roughness: .9 }), 0, .78, -.12);
 box(1.7, .3, .08, M(0xa9adb2, { roughness: .45 }), 0, .93, -.57);
 box(1.66, .015, .14, M(0x80868c, { metalness: .5, roughness: .3 }), 0, 1.075, -.52);
 // terminal monitor
-const mon = new THREE.Group(); mon.position.set(.37, .8, -.25); mon.rotation.y = -.36; scene.add(mon);
-box(.16, .012, .12, M(0x1a1a1a), 0, 0, 0, mon); box(.03, .08, .03, M(0x1a1a1a), 0, .04, .02, mon);
-box(.66, .41, .03, M(0x111213, { roughness: .4 }), 0, .25, 0, mon); mon.rotation.x = -.12;
+// wall-mounted on the right partition, clear of the counter, ledge and stamps (pose found by a clip-free + in-frame search)
+const mon = new THREE.Group(); mon.position.set(.52, 1.05, -.44); mon.rotation.y = -.25; scene.add(mon);
+box(.12, .12, .04, M(0x1a1a1a, { metalness: .6, roughness: .4 }), 0, .25, -.035, mon); // VESA plate
+{ // articulated wall arm from the booth partition to the back of the screen
+  const armM = M(0x2a2d31, { metalness: .8, roughness: .35 });
+  mon.updateMatrixWorld(true); const a1 = new THREE.Vector3(.93, 1.3, -.47), back = mon.localToWorld(new THREE.Vector3(0, .25, -.06)), elbow = new THREE.Vector3(.84, 1.3, -.56); // routed behind the screen
+  for (const [p, q] of [[a1, elbow], [elbow, back]]) { const len = p.distanceTo(q), c = cyl(.016, .016, len, armM, (p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.clone().sub(p).normalize()); }
+  cyl(.03, .03, .05, armM, elbow.x, elbow.y, elbow.z); box(.04, .16, .1, armM, .925, 1.3, -.47);
+}
+box(.56, .35, .03, M(0x111213, { roughness: .4 }), 0, .25, 0, mon); mon.rotation.x = -.06;
 const screenTex = canvasTex(2048, 1260, () => {});
-const screenMesh = plane(.64, .3937, new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }), 0, .25, .0161, 0, mon); screenMesh.userData.action = "monitor";
+const screenMesh = plane(.54, .3323, new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }), 0, .25, .0161, 0, mon); screenMesh.userData.action = "monitor";
 box(.42, .02, .14, M(0x1c1d20, { roughness: .5 }), .3, .81, .04).rotation.y = -.25;
 box(.06, .02, .1, M(0x1c1d20), .62, .81, .14);
 // desk phone
@@ -416,7 +423,7 @@ cyl(.03, .035, .015, M(0x1a1a1a), 0, 0, 0, camDev); const neck = cyl(.006, .006,
 const camHead = cyl(.025, .025, .06, M(0x151515, { roughness: .3 }), 0, .23, -.05, camDev); camHead.rotation.x = Math.PI / 2;
 const camLed = new THREE.Mesh(new THREE.SphereGeometry(.005), new THREE.MeshBasicMaterial({ color: 0x33ff66 })); camLed.position.set(.018, .245, -.06); camDev.add(camLed);
 // desk microphone with status LED
-const micG = new THREE.Group(); micG.position.set(-.25, .8, -.47); scene.add(micG);
+const micG = new THREE.Group(); micG.position.set(-.58, .8, -.08); scene.add(micG);
 cyl(.04, .045, .02, M(0x1a1a1a), 0, .01, 0, micG); const mneck = cyl(.005, .005, .2, M(0x2a2a2a, { metalness: .6 }), 0, .11, 0, micG); mneck.rotation.x = .35;
 cyl(.012, .01, .05, M(0x111, { roughness: .3 }), 0, .21, -.04, micG).rotation.x = .9;
 const micLed = new THREE.Mesh(new THREE.SphereGeometry(.007), new THREE.MeshBasicMaterial({ color: 0x334455 })); micLed.position.set(0, .024, .04); micG.add(micLed);
@@ -433,8 +440,10 @@ const woodM = M(0xffffff, { map: woodTex, roughness: .55 });
 const handleGeo = new THREE.LatheGeometry([[0, 0], [.016, 0], [.013, .02], [.011, .045], [.017, .065], [.026, .085], [.028, .1], [.022, .118], [.01, .126], [0, .128]].map(([x, y]) => new THREE.Vector2(x, y)), 32);
 const INK = { admit: "#23803a", secondary: "#c9861c", deny: "#b3261e" };
 const STAMP_TXT = { admit: "ADMITTED", secondary: "SECONDARY", deny: "DENIED" };
+const rackM = pbr("metal", [1, 1], { color: 0x6f767e, metalness: .85, roughness: .6 });
+box(.44, .07, .14, rackM, -.01, .835, -.4); box(.44, .012, .16, M(0x23262a, { metalness: .6, roughness: .4 }), -.01, .874, -.4);
 function makeStamp(choice, x, z) {
-  const ink = INK[choice], s = new THREE.Group(); s.position.set(x, .8, z); s.rotation.y = .08; scene.add(s);
+  const ink = INK[choice], s = new THREE.Group(); s.position.set(x, .88, z); s.rotation.y = .08; scene.add(s);
   const face = M(0xffffff, { map: canvasTex(512, 160, g => { g.drawImage(woodTex.userData.canvas, 0, 0, 512, 160); g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(24, 30, 464, 100); g.fillStyle = ink; g.font = "bold 50px Arial"; g.textAlign = "center"; g.fillText(STAMP_TXT[choice], 256, 100); }), roughness: .55 });
   box(.1, .035, .045, [woodM, woodM, woodM, woodM, face, woodM], 0, .028, 0, s);
   box(.1, .006, .045, M(0x2b3a4a, { roughness: .9 }), 0, .007, 0, s);
@@ -443,7 +452,7 @@ function makeStamp(choice, x, z) {
   s.traverse(o => o.userData.action = choice);
   return s;
 }
-const STAMPS = { admit: makeStamp("admit", -.13, -.37), secondary: makeStamp("secondary", -.01, -.38), deny: makeStamp("deny", .11, -.39) };
+const STAMPS = { admit: makeStamp("admit", -.15, -.4), secondary: makeStamp("secondary", -.01, -.4), deny: makeStamp("deny", .13, -.4) };
 
 /* ---------- lighting: cool fluorescent ---------- */
 scene.add(new THREE.HemisphereLight(0xeef3ff, 0x5a5a5a, .7));
@@ -727,7 +736,7 @@ ENCOUNTERS.forEach((e, i) => e.members.forEach((m, j) => { const [x, z] = spotFo
 const tweens = [];
 const easeIO = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
 function tween(ms, fn, ease = easeIO) { return new Promise(res => tweens.push({ t0: performance.now(), ms: Math.max(1, ms), fn, ease, res })); }
-let mouse = { x: .5, y: .5 }, yaw = 0, pitch = -.04, monFocus = false;
+let mouse = { x: .5, y: .5 }, yaw = 0, pitch = -.1, monFocus = false;
 addEventListener("pointermove", e => { mouse.x = Math.min(1, e.clientX / VIEW_W()); mouse.y = e.clientY / innerHeight; });
 const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), inspQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
 let voice = null, enc = null, group = [], last = performance.now(), screenState = {};
@@ -738,7 +747,7 @@ function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i], p = Math.min(1, (now - tw.t0) / tw.ms); tw.fn(tw.ease(p)); if (p >= 1) { tweens.splice(i, 1); tw.res(); } }
   const anyInspect = docs.some(d => d.want > 0);
-  let ty = -(mouse.x - .5) * (anyInspect ? .25 : 1.2), tp = -.04 - (mouse.y - .5) * (anyInspect ? .2 : 1.1);
+  let ty = -(mouse.x - .5) * (anyInspect ? .25 : 1.2), tp = -.1 - (mouse.y - .5) * (anyInspect ? .2 : 1.0);
   if (monFocus && !anyInspect) { screenMesh.getWorldPosition(tmpV).sub(camera.position); ty = Math.atan2(-tmpV.x, -tmpV.z) - (mouse.x - .5) * .08; tp = Math.atan2(tmpV.y, Math.hypot(tmpV.x, tmpV.z)) - (mouse.y - .5) * .06; }
   yaw += (ty - yaw) * Math.min(1, dt * 5); pitch += (tp - pitch) * Math.min(1, dt * 5);
   camera.rotation.set(pitch, yaw, 0); camera.position.y = 1.27 + Math.sin(now / 2200) * .003; camera.updateMatrixWorld();
@@ -844,7 +853,7 @@ const A_RX = {
   financial: /parents and|our families|savings|salary|i paid|client covers|my fee|saved/i,
   companion: /traveling together|travelling together|\balone\b|co-?founder|my friend|sixteen|eighteen/i,
 };
-const UNSURE = /never met|only (know|met) him online|met him online|online|not sure|i think|maybe|don'?t know|not yet|i guess|no idea|give or take|when the work is done|expired|repeat the question|sixteen/i;
+const UNSURE = /never (actually |really )?met|haven'?t (actually )?met|not met|only (know|met) him online|met him online|online|not sure|i think|maybe|don'?t know|not yet|i guess|no idea|give or take|when the work is done|expired|repeat the question|sixteen|signed letter/i;
 /* ===== gamification: XP, rank, suspicion, popups ===== */
 const RANKS = [[0, "TRAINEE"], [50, "OFFICER"], [120, "SENIOR OFFICER"], [220, "SUPERVISOR"], [350, "PORT DIRECTOR"]];
 let xp = 0, suspicion = 0, encStart = 0;
@@ -1143,7 +1152,7 @@ async function next() {
       onTopic: k => pendingTopics.add(k),
     });
     setMic(voice.live ? "open" : "ready");
-  } catch (e) { console.error(e); toast("Voice offline: " + e.message, 5000); setMic("off", "Voice offline"); }
+  } catch (e) { console.error(e); toast("Could not reach the ElevenLabs agent: " + e.message + " — check your internet connection and reload.", 9000); setMic("off", "ElevenLabs offline"); }
   busy = false;
 }
 
@@ -1251,12 +1260,12 @@ function finish() {
   $("overlay").style.display = "flex";
 }
 
-$("typedBar").append($("typedIn")); $("typedIn").placeholder = "Type to the travelers + Enter (or hold SPACE)";
+$("typedBar").append($("typedIn")); $("typedIn").placeholder = "Or type to the travelers + Enter";
 resetChecklist(); drawScreen(); requestAnimationFrame(loop);
 $("loading").textContent = ""; $("startBtn").disabled = false;
 $("startBtn").onclick = async () => {
   AC.resume(); ambience();
-  if (ENGINE === "elevenlabs" || SR) { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); } catch { toast("Microphone blocked — you can type in the terminal."); } }
+  { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); } catch { toast("Microphone blocked — allow it in the browser to talk to the travelers (or type below).", 6000); } }
   $("overlay").style.display = "none";
   const dc = $("dayCard"); dc.style.display = "flex"; chime();
   await wait(3200); dc.style.opacity = 0; setTimeout(() => dc.style.display = "none", 1300);
@@ -1267,7 +1276,7 @@ window.__game = { next, decide, officerSays, openDecision,
   get state() { return { idx, decided, busy, handedOver, score, xp, docsOnDesk: passports.length > 0 && passports.every(p => p.onDesk), voiceReady: !!voice, checklist: Object.fromEntries(Object.entries(checklist).map(([k, v]) => [k, v.state])) }; },
   screenOf(i = 0) { const p = passports[i]; if (!p) return null; p.group.getWorldPosition(tmpV); tmpV.project(camera); return { x: (tmpV.x + 1) / 2 * VIEW_W(), y: (1 - tmpV.y) / 2 * innerHeight }; },
   fps: () => fpsNow,
-  monBtn(k) { const [x, y, w, h] = MON_BTNS[k]; const v = screenMesh.localToWorld(new THREE.Vector3(((x + w / 2) / 2048 - .5) * .64, (.5 - (y + h / 2) / 1260) * .3937, 0)).project(camera); return { x: (v.x + 1) / 2 * VIEW_W(), y: (1 - v.y) / 2 * innerHeight }; },
+  monBtn(k) { const [x, y, w, h] = MON_BTNS[k]; const v = screenMesh.localToWorld(new THREE.Vector3(((x + w / 2) / 2048 - .5) * .54, (.5 - (y + h / 2) / 1260) * .3323, 0)).project(camera); return { x: (v.x + 1) / 2 * VIEW_W(), y: (1 - v.y) / 2 * innerHeight }; },
   get monFocus() { return monFocus; } };
 </script>
 </body>
