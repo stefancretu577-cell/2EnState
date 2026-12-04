@@ -10,7 +10,11 @@ First encounter: **Rareș (18) & Ștefan (16)** — Romanian high-school-hackath
 ```bash
 python3 server.py                 # http://localhost:8787 — open in Chrome
 ```
-- No key → **scripted mode**: Chrome transcribes your speech, travelers answer with placeholder browser voices.
+- No key → **shared-agent live mode** (default): the browser connects to the public ElevenLabs agent
+  `agent_1101m8zcwy6deez9k32qzsbx1nt0` ("hackathon") and sends each encounter's persona, first line and voices as
+  conversation overrides (`/api/session`). That agent needs the System prompt, First message, Voice and Additional
+  voices overrides enabled (Agent settings → Security). Point at another agent with `ELEVENLABS_AGENT_ID=...`.
+- `?voice=scripted` → **scripted mode**: your speech is transcribed by Chrome, travelers answer with placeholder browser voices.
 - `ELEVENLABS_API_KEY=sk_...` in `.env` → **live mode**: one ElevenLabs agent per encounter is auto-created
   (`agents.json` cache; `python3 server.py --reset` after editing the scenario). Open mic, real voices,
   two travelers via multi-voice tags `<Rares>…</Rares><Stefan>…</Stefan>` (verify `tts.supported_voices` against current docs).

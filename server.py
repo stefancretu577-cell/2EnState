@@ -18,14 +18,18 @@ CACHE = os.path.join(ROOT, "agents.json")
 def load_env():
     p = os.path.join(ROOT, ".env")
     if os.path.exists(p):
-        for line in open(p):
+        for line in open(p, encoding="utf-8"):
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.strip().split("=", 1)
                 os.environ.setdefault(k.strip(), v.strip().strip('"'))
 load_env()
 KEY = os.environ.get("ELEVENLABS_API_KEY", "")
+# Public ElevenLabs agent ("hackathon") with prompt / first message / voice overrides enabled.
+# Used when there is no API key: the browser connects to it directly and sends each encounter's
+# persona as overrides, so no per-encounter agents need to be created.
+AGENT_ID = os.environ.get("ELEVENLABS_AGENT_ID", "agent_1101m8zcwy6deez9k32qzsbx1nt0")
 
-ENCOUNTERS = json.load(open(os.path.join(ROOT, "public", "encounters.json")))
+ENCOUNTERS = json.load(open(os.path.join(ROOT, "public", "encounters.json"), encoding="utf-8"))
 
 def el(method, path, body=None):
     req = urllib.request.Request(API + path, method=method,
@@ -44,7 +48,7 @@ FALLBACK = {"male_young": "TX3LPaxmHKxFdv7VOQHJ", "male_teen": "IKne3meq5aSn9XLy
 def pick_voices():
     out = {}
     try:
-        vs = el("GET", "/v1/voices").get("voices", [])
+        vs = el("GET", "/v1/voices").get("voices", []) if KEY else []
     except Exception as e:
         print("voice lookup failed:", e); vs = []
     def find(gender, ages, exclude):
@@ -93,23 +97,39 @@ TWO PEOPLE ARE AT THE COUNTER: {names}. Every reply must be written as one or mo
 - Each person keeps their own personality, age and memory; they know what the other already said and don't repeat it.
 - Never put text outside the tags."""
 
+def build_agent(e, voices):
+    """Prompt, first message and TTS config for one encounter (shared by both connection modes)."""
+    docs = "\n".join(f"- {d['title']} ({d['owner']}): " + "; ".join(f"{k}: {v}" for k, v in d["fields"].items()) for d in e["documents"])
+    tags = [ascii_name(m["name"]) for m in e["members"]]
+    tag_of = {m["id"]: t for m, t in zip(e["members"], tags)}
+    multi = MULTI.format(names=" and ".join(m["name"] + f" (tag <{t}>)" for m, t in zip(e["members"], tags)), a=tags[0], b=tags[-1]) if len(tags) > 1 else ""
+    tr = e["trip"]
+    prompt = SYSTEM.format(persona=e["persona"], facts=e["facts"], docs=docs, multi=multi,
+                           dest=tr["destination"], duration=tr["duration"], host=tr["host"], funding=tr["funding"])
+    if len(tags) > 1:
+        first = " ".join(f"<{tag_of[sid]}>{txt}</{tag_of[sid]}>" for sid, txt in e["first"])
+    else:
+        first = " ".join(t for _, t in e["first"])
+    tts = {"voice_id": voices[e["members"][0]["voice"]]}
+    if len(tags) > 1:
+        tts["supported_voices"] = [{"label": t, "voice_id": voices[m["voice"]], "description": f"{m['name']}, {m['age']}"} for m, t in zip(e["members"], tags)]
+    return prompt, first, tts
+
+_VOICES = None
+def voices_once():
+    global _VOICES
+    if _VOICES is None:
+        _VOICES = pick_voices()
+    return _VOICES
+
 def ensure_agents():
     cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
     missing = [e for e in ENCOUNTERS if e["id"] not in cache]
     if not missing:
         return cache
-    voices = pick_voices()
+    voices = voices_once()
     for e in missing:
-        docs = "\n".join(f"- {d['title']} ({d['owner']}): " + "; ".join(f"{k}: {v}" for k, v in d["fields"].items()) for d in e["documents"])
-        tags = [ascii_name(m["name"]) for m in e["members"]]
-        multi = MULTI.format(names=" and ".join(m["name"] + f" (tag <{t}>)" for m, t in zip(e["members"], tags)), a=tags[0], b=tags[-1]) if len(tags) > 1 else ""
-        tr = e["trip"]
-        prompt = SYSTEM.format(persona=e["persona"], facts=e["facts"], docs=docs, multi=multi,
-                               dest=tr["destination"], duration=tr["duration"], host=tr["host"], funding=tr["funding"])
-        first = " ".join(f"<{ascii_name(next(m['name'] for m in e['members'] if m['id']==sid))}>{txt}</{ascii_name(next(m['name'] for m in e['members'] if m['id']==sid))}>" for sid, txt in e["first"]) if len(tags) > 1 else " ".join(t for _, t in e["first"])
-        tts = {"voice_id": voices[e["members"][0]["voice"]]}
-        if len(tags) > 1:
-            tts["supported_voices"] = [{"label": t, "voice_id": voices[m["voice"]], "description": f"{m['name']}, {m['age']}"} for m, t in zip(e["members"], tags)]
+        prompt, first, tts = build_agent(e, voices)
         body = {"name": f"Borderline – {e['title']}",
                 "conversation_config": {"agent": {"first_message": first, "language": "en", "prompt": {"prompt": prompt, "temperature": 0.85}},
                                         "tts": tts, "turn": {"turn_timeout": 20}}}
@@ -139,7 +159,16 @@ class H(SimpleHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         if u.path == "/api/config":
-            return self.send_json(200, {"elevenlabs": bool(KEY)})
+            return self.send_json(200, {"elevenlabs": bool(KEY or AGENT_ID), "apiKey": bool(KEY)})
+        if u.path == "/api/session":
+            # No key needed: shared public agent + per-encounter overrides.
+            tid = urllib.parse.parse_qs(u.query).get("encounter", [""])[0]
+            e = next((x for x in ENCOUNTERS if x["id"] == tid), None)
+            if not e:
+                return self.send_json(404, {"error": "unknown encounter"})
+            prompt, first, tts = build_agent(e, voices_once())
+            return self.send_json(200, {"agentId": AGENT_ID, "prompt": prompt, "firstMessage": first,
+                                        "voiceId": tts["voice_id"], "supportedVoices": tts.get("supported_voices")})
         if u.path == "/api/signed-url":
             if not KEY:
                 return self.send_json(500, {"error": "ELEVENLABS_API_KEY missing. Put it in borderline/.env"})
@@ -162,5 +191,5 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8787))
     if "--reset" in sys.argv and os.path.exists(CACHE):
         os.remove(CACHE)
-    print(f"BORDERLINE running on http://localhost:{port}  (key {'OK' if KEY else 'MISSING'})")
+    print(f"BORDERLINE running on http://localhost:{port}  (" + ("API key: per-encounter agents" if KEY else f"shared agent {AGENT_ID} with overrides") + ")")
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
