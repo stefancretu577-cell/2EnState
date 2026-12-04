@@ -13,11 +13,14 @@
         "pitch": 0.95,
         "voice": "male_young",
         "photoCrop": [
-          0.245,
+          0.39,
           0.0,
-          0.215,
-          0.5
-        ]
+          0.24,
+          0.2
+        ],
+        "photo": "photo/rares_full.jpg",
+        "model": "models/rares_real.glb",
+        "height": 1.78
       },
       {
         "id": "stefan",
@@ -29,11 +32,14 @@
         "pitch": 1.15,
         "voice": "male_teen",
         "photoCrop": [
-          0.645,
-          0.02,
-          0.215,
-          0.5
-        ]
+          0.38,
+          0.0,
+          0.24,
+          0.2
+        ],
+        "photo": "photo/stefan_full.jpg",
+        "model": "models/stefan_real.glb",
+        "height": 1.74
       }
     ],
     "trip": {
@@ -422,14 +428,7 @@
         ]
       ]
     ],
-    "media": {
-      "still": "photo/duo.jpg",
-      "idle": "video/duo_idle.mp4",
-      "talk": {
-        "rares": "video/duo_rares.mp4",
-        "stefan": "video/duo_stefan.mp4"
-      }
-    }
+    "enabled": true
   },
   {
     "id": "anya",
@@ -445,11 +444,12 @@
         "pitch": 1.2,
         "voice": "female",
         "photoCrop": [
-          0.37,
+          0.38,
           0.0,
-          0.25,
-          0.52
-        ]
+          0.24,
+          0.2
+        ],
+        "photo": "photo/anya_full.jpg"
       }
     ],
     "trip": {
@@ -650,13 +650,7 @@
         ]
       ]
     ],
-    "media": {
-      "still": "photo/anya.jpg",
-      "idle": "video/anya_idle.mp4",
-      "talk": {
-        "anya": "video/anya_talk.mp4"
-      }
-    }
+    "enabled": false
   },
   {
     "id": "viktor",
@@ -672,11 +666,12 @@
         "pitch": 0.6,
         "voice": "male_old",
         "photoCrop": [
-          0.37,
+          0.38,
           0.0,
-          0.22,
-          0.5
-        ]
+          0.24,
+          0.2
+        ],
+        "photo": "photo/viktor_full.jpg"
       }
     ],
     "trip": {
@@ -876,12 +871,6 @@
         ]
       ]
     ],
-    "media": {
-      "still": "photo/viktor.jpg",
-      "idle": "video/viktor_idle.mp4",
-      "talk": {
-        "viktor": "video/viktor_talk.mp4"
-      }
-    }
+    "enabled": false
   }
 ]

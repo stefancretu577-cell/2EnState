@@ -125,7 +125,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const ENCOUNTERS = await (await fetch("encounters.json")).json();
+const ENCOUNTERS = (await (await fetch("encounters.json")).json()).filter(e => e.enabled !== false);
 const TODAY = "23.11.2026";
 const MEMBERS = Object.fromEntries(ENCOUNTERS.flatMap(e => e.members.map(m => [m.id, m])));
 $("total").textContent = ENCOUNTERS.length;
@@ -144,8 +144,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .85;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x1b1f25);
-scene.fog = new THREE.Fog(0x1b1f25, 8, 22);
+scene.background = new THREE.Color(0x2a2e34);
+scene.fog = new THREE.Fog(0x3a3f46, 10, 26);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.4;
@@ -200,6 +200,16 @@ for (const s of [-1, 1]) cyl(.01, .01, 1, M(0x999999, { metalness: .8 }), s * 1.
 const posterTex = (title, color) => canvasTex(256, 360, (g, w, h) => { g.fillStyle = "#e9e6dd"; g.fillRect(0, 0, w, h); g.fillStyle = color; g.fillRect(0, 0, w, 70); g.fillStyle = "#fff"; g.font = "bold 20px Arial"; g.fillText(title, 12, 44); g.fillStyle = "#666"; for (let i = 0; i < 14; i++) g.fillRect(14, 96 + i * 17, 120 + Math.random() * 100, 7); });
 plane(.8, 1.12, M(0xffffff, { map: posterTex("CURRENCY > $10,000?", "#1b3d8f") }), -4, 1.8, -10.89);
 plane(.8, 1.12, M(0xffffff, { map: posterTex("AGRICULTURE ITEMS", "#7a1f1b") }), 4, 1.8, -10.89);
+// acoustic ceiling tiles
+const tileTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = "#d9dbdc"; g.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .08})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.fillStyle = "#9da1a4"; g.fillRect(0, 0, w, 4); g.fillRect(0, 0, 4, h); });
+tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(66, 66);
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), M(0xffffff, { map: tileTex, roughness: .95 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = 4.1; scene.add(ceil);
+// structural columns
+for (const [x, z] of [[-3.4, -2.6], [3.6, -2.6], [-3.4, -7.4], [3.6, -7.4]]) { box(.62, 4.1, .62, M(0xbfc3c7, { roughness: .45, metalness: .1 }), x, 2.05, z); box(.66, .12, .66, M(0x8c9196, { metalness: .5, roughness: .3 }), x, .06, z); }
+// tall windows on the right wall: night apron
+const sideWin = canvasTex(1024, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#0a1020"); gr.addColorStop(.7, "#1a2236"); gr.addColorStop(.71, "#20252c"); gr.addColorStop(1, "#262a30"); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { g.fillStyle = Math.random() > .5 ? "#ffd27a" : "#9cc8ff"; g.fillRect(Math.random() * w, 185 + Math.random() * 60, 3, 2); } g.fillStyle = "#cdd3da"; g.fillRect(560, 150, 260, 26); g.fillRect(650, 174, 70, 8); });
+const sw = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.9), new THREE.MeshBasicMaterial({ map: sideWin })); sw.rotation.y = -Math.PI / 2; sw.position.set(9.88, 2.0, -4); scene.add(sw);
+for (let z = -11; z <= 3; z += 1.75) box(.1, 3.0, .1, M(0x50555c, { metalness: .8, roughness: .3 }), 9.8, 2.0, z);
 // secondary inspection room door (left)
 box(.15, 2.8, 3, wallM, -4.4, 1.4, -1.2);
 plane(1.0, 2.1, M(0x40464e, { roughness: .5, metalness: .3 }), -4.32, 1.05, -1.2, Math.PI / 2);
@@ -222,7 +232,7 @@ function glassPane(w, h, x, y, z, ry = 0) { plane(w, h, glassM, x, y, z, ry); bo
 function boothShell(cx) {
   box(1.9, 1.07, .25, panelM, cx, .535, -.72);
   box(2.0, .035, .4, M(0x9da3aa, { roughness: .3, metalness: .2 }), cx, 1.085, -.72);
-  for (const s of [-1, 1]) { box(.25, 1.07, 1.5, panelM, cx + s * .95, .535, 0); box(.05, 1.05, 1.5, M(0x7c838b, { roughness: .6, metalness: .2 }), cx + s * .95, 1.6, 0); }
+  for (const s of [-1, 1]) { box(.25, 1.07, 1.5, panelM, cx + s * .95, .535, 0); glassPane(1.5, .95, cx + s * .95, 1.58, 0, Math.PI / 2); }
   glassPane(1.86, .98, cx, 1.62, -.64);
   box(1.9, .025, .04, frameM, cx, 1.115, -.64, scene, false);
   const lamp = new THREE.Mesh(new THREE.BoxGeometry(.22, .1, .03), new THREE.MeshBasicMaterial({ color: 0xd03a37 }));
@@ -287,7 +297,7 @@ function makeStamp(choice, x, z) {
 const STAMPS = { admit: makeStamp("admit", .02, -.36), secondary: makeStamp("secondary", .15, -.34), deny: makeStamp("deny", .28, -.32) };
 
 /* ---------- lighting: cool fluorescent ---------- */
-scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a4a4a, .45));
+scene.add(new THREE.HemisphereLight(0xeef3ff, 0x5a5a5a, .7));
 const key = new THREE.DirectionalLight(0xeef5ff, 1.0); key.position.set(2, 6, 1.5); key.target.position.set(0, 0, -1.2);
 key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 15 }); key.shadow.bias = -.0005; key.shadow.normalBias = .02;
 scene.add(key, key.target);
@@ -295,16 +305,17 @@ const travelerLight = new THREE.SpotLight(0xf4f8ff, 8, 6, .7, .7, 1.3); traveler
 const deskLight = new THREE.PointLight(0xfff1dc, 1.6, 2.5, 1.5); deskLight.position.set(0, 2.0, 0); scene.add(deskLight);
 
 /* ================= documents ================= */
-const photos = {}, STILLS = {};
-await Promise.all(ENCOUNTERS.map(e => new Promise(r => { const i = new Image(); i.onload = r; i.onerror = r; i.src = e.media.still; STILLS[e.id] = i; })));
-for (const e of ENCOUNTERS) for (const m of e.members) {
-  const st = STILLS[e.id], c = document.createElement("canvas"); c.width = c.height = 640; const g = c.getContext("2d");
-  g.fillStyle = "#d9dde2"; g.fillRect(0, 0, 640, 640);
-  const [fx, fy, fw, fh] = m.photoCrop, W = st.naturalWidth, H = st.naturalHeight;
-  // passport photo: desaturated a bit, light background region
-  g.filter = "saturate(.85) contrast(1.05)"; g.drawImage(st, fx * W, fy * H, fw * W, fh * H, 165, 55, 310, 390); g.filter = "none";
-  c.naturalWidth = 640; photos[m.id] = c;
-}
+const photos = {};
+await Promise.all(Object.values(MEMBERS).map(m => new Promise(r => {
+  const i = new Image(); i.onerror = r;
+  i.onload = () => {
+    const c = document.createElement("canvas"); c.width = c.height = 640; const g = c.getContext("2d");
+    g.fillStyle = "#dfe3e8"; g.fillRect(0, 0, 640, 640);
+    const [fx, fy, fw, fh] = m.photoCrop, W = i.naturalWidth, H = i.naturalHeight;
+    g.drawImage(i, fx * W, fy * H, fw * W, fh * H, 165, 55, 310, 390); c.naturalWidth = 640; photos[m.id] = c; r();
+  };
+  i.src = m.photo;
+})));
 const CODES = { Romania: "ROU", Bulgaria: "BGR", "United Kingdom": "GBR" };
 const LANG3 = { Romania: ["ROMANIA", "ROMANIA", "ROUMANIE"], Bulgaria: ["BULGARIA", "БЪЛГАРИЯ", "BULGARIE"], "United Kingdom": ["UNITED KINGDOM", "", ""] };
 const BIRTHPLACE = { Romania: "BUCURESTI", Bulgaria: "SOFIA", "United Kingdom": "LONDON" };
@@ -450,51 +461,104 @@ const briefing = makeSheet({ title: "SHIFT BRIEFING — Primary Inspection", sta
   "Decide": "ADMIT · SECONDARY · DENY" } }, "rules", new THREE.Vector3(-.27, .801, .13), .1);
 briefing.onDesk = true; briefing.group.position.copy(briefing.home.pos); briefing.group.quaternion.copy(briefing.home.quat);
 
-/* ================= photoreal window (AI footage behind the glass) ================= */
+/* ================= characters: realistic rigged 3D models (Higgsfield → Meshy) ================= */
+const loader = new GLTFLoader();
 const chars = {};
-const WIN_W = 3.1, WIN_H = WIN_W * 9 / 16, WIN_POS = new THREE.Vector3(0, 1.58, -1.5);
-const winGeo = new THREE.PlaneGeometry(WIN_W, WIN_H);
-let winOrder = 0;
-function winLayer(map, isVideo) {
-  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false });
-  const mesh = new THREE.Mesh(winGeo, mat); mesh.position.copy(WIN_POS); mesh.position.z += winOrder * .002; mesh.renderOrder = -10 + winOrder++; scene.add(mesh);
-  return { mesh, mat, op: 0, want: 0, isVideo };
+const _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+// rotate a bone about a WORLD axis (works whatever the rig's local bone axes are)
+function rotWorld(bone, axis, ang) {
+  if (!bone || !ang) return;
+  bone.parent.updateWorldMatrix(true, false); bone.parent.getWorldQuaternion(_qp);
+  _q.setFromAxisAngle(axis, ang);
+  const local = _qp.clone().invert().multiply(_q).multiply(_qp);
+  bone.quaternion.premultiply(local); bone.updateMatrixWorld(true);
 }
-const texLoader = new THREE.TextureLoader();
-function tex(src) { const t = texLoader.load(src); t.colorSpace = THREE.SRGBColorSpace; return t; }
-const plate = winLayer(tex("photo/empty.jpg")); plate.mat.transparent = false; plate.op = plate.want = 1; plate.mat.opacity = 1;
-// empty-counter plate: its counter edge sits higher in the frame (29% vs 9%), so scale + shift it to line up
-plate.mesh.scale.set(1.32, 1.32, 1); plate.mesh.position.y = (WIN_POS.y - WIN_H / 2 + .09 * WIN_H) + (.5 - .29) * 1.32 * WIN_H; plate.mesh.position.z -= .05;
-const WINDOW = {};
-for (const e of ENCOUNTERS) {
-  const L = { still: winLayer(tex(e.media.still)), videos: {} };
-  const mk = (key, src) => {
-    const v = document.createElement("video"); v.src = src; v.muted = true; v.playsInline = true; v.preload = "auto"; v.loop = true; v.crossOrigin = "anonymous";
-    const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace;
-    const layer = winLayer(t, true); layer.v = v; L.videos[key] = layer;
-  };
-  mk("idle", e.media.idle); for (const [id, src] of Object.entries(e.media.talk)) mk(id, src);
-  WINDOW[e.id] = L;
+function findBone(root, ...patterns) {
+  let hit = null;
+  for (const p of patterns) { root.traverse(o => { if (!hit && o.isBone && p.test(o.name)) hit = o; }); if (hit) return hit; }
+  return null;
 }
-let windowEnc = null; // encounter shown at the window
-function updateWindow(dt, speakerId) {
-  for (const [id, L] of Object.entries(WINDOW)) {
-    const here = id === windowEnc;
-    L.still.want = here ? 1 : 0;
-    const active = here ? (speakerId && L.videos[speakerId] ? speakerId : "idle") : null;
-    for (const [k, layer] of Object.entries(L.videos)) {
-      layer.want = k === active ? 1 : 0;
-      if (layer.want && layer.v.paused) { if (layer.op < .05) layer.v.currentTime = 0; layer.v.play().catch(() => {}); }
-      if (!layer.want && layer.op < .01 && !layer.v.paused) layer.v.pause();
+class Traveler {
+  constructor(m, gltf) {
+    this.m = m; this.obj = new THREE.Group(); scene.add(this.obj);
+    const s = gltf.scene; this.inner = s; this.obj.add(s);
+    s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = .6; } } });
+    // normalise size: feet on the floor, real height in metres
+    const bb = new THREE.Box3().setFromObject(s), h = bb.max.y - bb.min.y; const k = (m.height || 1.75) / h;
+    s.scale.multiplyScalar(k); s.position.y -= bb.min.y * k; s.position.x -= (bb.min.x + bb.max.x) / 2 * k; s.position.z -= (bb.min.z + bb.max.z) / 2 * k;
+    s.updateMatrixWorld(true);
+    const B = (...p) => findBone(s, ...p);
+    this.b = {
+      hips: B(/^hips$/i, /pelvis/i, /hip/i), spine: B(/^spine$/i, /spine/i), chest: B(/spine0?2/i, /chest/i, /spine0?1/i),
+      neck: B(/neck/i), head: B(/^head$/i, /head(?!_?end|top)/i),
+      armL: B(/^left_?arm$/i, /leftarm$/i, /upperarm.*l$/i, /l.*upperarm/i), armR: B(/^right_?arm$/i, /rightarm$/i, /upperarm.*r$/i, /r.*upperarm/i),
+      foreL: B(/left_?fore_?arm/i, /lowerarm.*l$/i), foreR: B(/right_?fore_?arm/i, /lowerarm.*r$/i),
+      handL: B(/^left_?hand$/i, /lefthand$/i, /hand.*l$/i), handR: B(/^right_?hand$/i, /righthand$/i, /hand.*r$/i),
+      legL: B(/left_?up_?leg/i, /thigh.*l$/i, /l.*thigh/i), legR: B(/right_?up_?leg/i, /thigh.*r$/i, /r.*thigh/i),
+      kneeL: B(/^left_?leg$/i, /leftleg$/i, /calf.*l$/i, /shin.*l$/i), kneeR: B(/^right_?leg$/i, /rightleg$/i, /calf.*r$/i, /shin.*r$/i),
+    };
+    // A-pose → relaxed arms at the sides
+    for (const [arm, fore] of [[this.b.armL, this.b.foreL], [this.b.armR, this.b.foreR]]) {
+      if (!arm || !fore) continue;
+      arm.getWorldPosition(_a); fore.getWorldPosition(_b); const d = _b.sub(_a).normalize();
+      const t = new THREE.Vector3(Math.sign(d.x) * .12, -1, 0).normalize();
+      const ax = new THREE.Vector3().crossVectors(d, t).normalize(); rotWorld(arm, ax, d.angleTo(t));
+      rotWorld(fore, new THREE.Vector3(1, 0, 0), -.12);
     }
-    for (const layer of [L.still, ...Object.values(L.videos)]) {
-      layer.op += (layer.want - layer.op) * Math.min(1, dt * (layer.isVideo ? 9 : 2.2));
-      let o = layer.op;
-      if (layer.isVideo && layer.v.duration) { const t = layer.v.currentTime, d = layer.v.duration; o *= Math.min(1, t / .25, (d - t) / .25); } // dissolve the loop seam into the still
-      layer.mat.opacity = o; layer.mesh.visible = o > .002;
+    this.base = new Map(); s.traverse(o => { if (o.isBone) this.base.set(o, o.quaternion.clone()); });
+    this.baseY = s.position.y;
+    this.mode = "idle"; this.phase = Math.random() * 9; this.give = 0; this.giveWant = 0; this.mood = 0; this.hop = 0;
+    this.yaw = 0; this.yawWant = 0; this.vol = 0; this.lookAt = null; this.nervous = m.age < 20 ? 1 : 0; this.headYaw = 0; this.headPitch = 0;
+  }
+  async walkTo(x, z, speed = 1.0) {
+    const from = this.obj.position.clone(), to = new THREE.Vector3(x, 0, z), dist = from.distanceTo(to);
+    if (dist < .01) return;
+    this.yawWant = Math.atan2(to.x - from.x, to.z - from.z); this.mode = "walk";
+    await tween(dist / speed * 1000, p => this.obj.position.lerpVectors(from, to, p), e => e);
+    this.mode = "idle";
+  }
+  faceBooth() { this.yawWant = Math.atan2(0 - this.obj.position.x, .42 - this.obj.position.z); }
+  handWorld(v = new THREE.Vector3()) { return (this.b.handR || this.b.armR || this.obj).getWorldPosition(v); }
+  update(dt, now) {
+    let dy = this.yawWant - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw += dy * Math.min(1, dt * 5); this.obj.rotation.y = this.yaw;
+    this.give += (this.giveWant - this.give) * Math.min(1, dt * 4);
+    for (const [bone, q] of this.base) bone.quaternion.copy(q);
+    this.obj.updateMatrixWorld(true);
+    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), b = this.b, v = Math.min(1, this.vol * 5);
+    if (this.mode === "walk") {
+      this.phase += dt * 7.5; const sw = Math.sin(this.phase);
+      rotWorld(b.legL, right, -sw * .45); rotWorld(b.legR, right, sw * .45);
+      rotWorld(b.kneeL, right, Math.max(0, sw) * .7); rotWorld(b.kneeR, right, Math.max(0, -sw) * .7);
+      rotWorld(b.armL, right, sw * .3); rotWorld(b.armR, right, -sw * .3);
+      rotWorld(b.spine, Y, sw * .05);
+      this.inner.position.y = this.baseY + Math.abs(Math.cos(this.phase)) * .025;
+    } else {
+      const t = now / 1000;
+      this.inner.position.y = this.baseY + this.hop;
+      rotWorld(b.chest, right, Math.sin(t * 1.6) * .012);                                  // breathing
+      rotWorld(b.hips, new THREE.Vector3(0, 0, 1).applyAxisAngle(Y, this.yaw), Math.sin(t * .7 + this.phase) * .02 * (1 + this.nervous)); // weight shift
+      rotWorld(b.armL, right, Math.sin(t * .9) * .03);
+      // hand the passport over: arm forward, forearm bent
+      rotWorld(b.armR, right, -.8 * this.give); rotWorld(b.foreR, right, -.35 * this.give);
+      // head: look at the officer (or whoever is speaking), nod while talking, droop if denied
+      const tgt = this.lookAt ? this.lookAt.obj.position.clone().setY(1.6) : camera.position;
+      this.head && 0;
+      const hp = (b.head || this.obj).getWorldPosition(_a);
+      let ly = Math.atan2(tgt.x - hp.x, tgt.z - hp.z) - this.yaw; ly = Math.atan2(Math.sin(ly), Math.cos(ly));
+      const lp = Math.atan2(tgt.y - hp.y, Math.hypot(tgt.x - hp.x, tgt.z - hp.z));
+      this.headYaw += (THREE.MathUtils.clamp(ly, -1, 1) - this.headYaw) * Math.min(1, dt * 4);
+      this.headPitch += ((this.mood < 0 ? .35 : -lp * .8) - this.headPitch) * Math.min(1, dt * 4);
+      const talk = this.vol > .02 ? Math.sin(now / 150) * .05 * v + Math.sin(now / 410) * .03 : 0;
+      rotWorld(b.neck, Y, this.headYaw * .4); rotWorld(b.head, Y, this.headYaw * .6);
+      rotWorld(b.head, right, this.headPitch + talk);
+      rotWorld(b.head, new THREE.Vector3(0, 0, 1).applyAxisAngle(Y, this.yaw), Math.sin(t * .8) * .03 + (this.vol > .02 ? Math.sin(now / 260) * .04 : 0));
     }
   }
 }
+const QUEUE = [[0, -2.8], [.9, -2.85], [1.4, -3.75], [-.2, -3.75]];
+function spotFor(i, j, n) { const [x, z] = QUEUE[Math.min(i, QUEUE.length - 1)]; return [x + (j - (n - 1) / 2) * .6, z - j * .05]; }
+await Promise.all(Object.values(MEMBERS).map(m => new Promise(res => loader.load(m.model || `models/${m.id}.glb`, g => { chars[m.id] = new Traveler(m, g); res(); }, undefined, e => { console.error("model", m.id, e); res(); }))));
+ENCOUNTERS.forEach((e, i) => e.members.forEach((m, j) => { const [x, z] = spotFor(i, j, e.members.length); const c = chars[m.id]; if (!c) return; c.obj.position.set(x, 0, z); c.faceBooth(); c.yaw = c.yawWant; }));
 
 /* ================= tween / loop ================= */
 const tweens = [];
@@ -520,7 +584,6 @@ function loop(now) {
     d.group.position.lerpVectors(d.home.pos, ip, e); d.group.quaternion.slerpQuaternions(d.home.quat, tmpQ, e);
   }
   const spk = voice?.speaker?.() || null;
-  updateWindow(dt, spk);
   for (const c of Object.values(chars)) {
     c.vol = voice && group.includes(c) ? voice.volume(c.m.id) : 0;
     // listeners look at whoever is speaking; during "processing" the duo glance at each other
@@ -708,12 +771,19 @@ async function handOver() {
   passports = pDocs.map((d, i) => makePassport(d, MEMBERS[d.owner], new THREE.Vector3(-.2 + i * .16, .801 + i * .0004, -.2 + i * .07)));
   sheets = sDocs.map((d, i) => makeSheet(d, "sheet", new THREE.Vector3(.08 + i * .03, .802, -.12), -.08, d.owner));
   const items = [...passports, ...sheets], qf = new THREE.Quaternion();
-  await wait(700);
-  // documents are pushed across the traveler's counter (in the footage) toward the gap under the glass
-  items.forEach((d, k) => { d.group.position.set(k * .05 - .06, 1.105 + k * .004, -1.0); d.group.quaternion.setFromEuler(new THREE.Euler(0, (k - 1) * .2, 0)); });
-  paper();
-  const q0 = items.map(d => d.group.quaternion.clone());
-  await tween(900, p => items.forEach((d, k) => { d.group.position.set(k * .05 - .06, 1.105 + k * .004, -1.0 + p * .52); d.group.quaternion.slerpQuaternions(q0[k], qf, p); }));
+  items.forEach(d => d.group.visible = false);
+  await wait(500);
+  for (const c of group) {
+    const mine = items.filter(d => d.owner === c.m.id); if (!mine.length) continue;
+    c.giveWant = 1; await wait(700);
+    mine.forEach(d => { d.group.visible = true; d.group.quaternion.setFromEuler(new THREE.Euler(-1.2, 0, 0)); });
+    await tween(500, () => mine.forEach((d, i) => { c.handWorld(d.group.position); d.group.position.y += .01 + i * .004; d.group.position.z += .03; }));
+    paper();
+    const a = mine.map(d => d.group.position.clone()), q0 = mine.map(d => d.group.quaternion.clone());
+    await tween(450, p => mine.forEach((d, i) => { const k = items.indexOf(d); d.group.position.lerpVectors(a[i], tmpV.set(k * .05 - .06, 1.105 + k * .004, -.8), p); d.group.quaternion.slerpQuaternions(q0[i], qf, p); }));
+    c.giveWant = 0;
+  }
+  await tween(700, p => items.forEach((d, k) => d.group.position.set(k * .05 - .06, 1.105 + k * .004, -.8 + p * .32)));
   paper();
   const b = items.map(d => d.group.position.clone());
   const rp = reader.position.clone().add(new THREE.Vector3(0, .074, -.04));
@@ -728,23 +798,23 @@ async function handOver() {
   }
   keyclick(); screenState = { docs: passports }; drawScreen(screenState);
   addTranscript("", `Documents received: ${passports.length} passport(s)${sheets.length ? " + ESTA printout" : ""}. Scanned OK.`, "sys");
-  voice?.context("You have just pushed your passports" + (sheets.length ? " and the ESTA printout" : "") + " under the glass to the officer, who scanned them.");
+  voice?.context("You have just handed your passports" + (sheets.length ? " and the ESTA printout" : "") + " to the officer, who scanned them.");
 }
 
 async function next() {
   if (busy || !decided) return;
   if (idx + 1 >= ENCOUNTERS.length) return finish();
   busy = true; idx++;
-  enc = ENCOUNTERS[idx]; group = enc.members;
+  enc = ENCOUNTERS[idx]; group = enc.members.map(m => chars[m.id]).filter(Boolean);
   decided = false; handedOver = false; passports = []; sheets = [];
   resetChecklist(); $("transcript").innerHTML = ""; transcript = []; $("caption").innerHTML = ""; renderSpeakers(null);
   $("num").textContent = idx + 1; screenState = {}; drawScreen(screenState);
   chime(); myLamp.material.color.set(0x37d06a);
   setMic("off", `Next: ${enc.title} approaching…`);
   addTranscript("", `— Encounter ${idx + 1}: ${enc.title} approaching the booth —`, "sys");
-  await wait(1400);
-  windowEnc = enc.id; // travelers step up to the counter
-  await wait(1600);
+  ENCOUNTERS.slice(idx + 1).forEach((e, i) => e.members.forEach((m, j) => { const c = chars[m.id]; if (!c) return; const [x, z] = spotFor(i, j, e.members.length); c.walkTo(x, z, .7).then(() => c.faceBooth()); }));
+  const n = group.length;
+  await Promise.all(group.map(async (c, j) => { await wait(j * 350); await c.walkTo(-0.2 + (j - (n - 1) / 2) * .65, -2.05, 1.0); await c.walkTo((j - (n - 1) / 2) * .62, -1.32 - j * .04, .8); c.faceBooth(); }));
   myLamp.material.color.set(0xd03a37);
   setMic("waiting", "Connecting…");
   try {
@@ -814,6 +884,7 @@ async function decide(choice) {
   addTranscript("", `Decision: ${STAMP_TXT[choice]}`, "sys");
   passports[0].want = 1; await wait(1300); passports[0].want = 0; await wait(450);
   if (voice) voice.send(`(The officer stamps your passports: ${choice === "admit" ? "ADMITTED. You may enter the United States" : choice === "secondary" ? "SECONDARY inspection. Please follow the officer to the secondary inspection room" : "entry DENIED. You will be returned on the next flight"}.)`);
+  group.forEach(c => c.mood = choice === "admit" ? 1 : -1);
   // hand everything back under the glass
   for (const pd of passports) tween(350, p => pd.leaf.rotation.x = Math.PI * p);
   await wait(400);
@@ -821,13 +892,23 @@ async function decide(choice) {
   const s = items.map(d => d.group.position.clone());
   paper();
   await tween(650, p => items.forEach((d, i) => { d.group.position.lerpVectors(s[i], tmpV.set(i * .05 - .06, 1.105, -.48), p); d.group.position.y += Math.sin(p * Math.PI) * .05; }));
-  await tween(700, p => items.forEach((d, i) => d.group.position.set(i * .05 - .06, 1.105, -.48 - .5 * p)));
-  await wait(500);
+  await tween(450, p => items.forEach((d, i) => d.group.position.set(i * .05 - .06, 1.105, -.48 - .32 * p)));
+  const taker = group[0]; if (taker) { taker.giveWant = .9; await wait(600); }
+  const q = items.map(d => d.group.position.clone());
+  if (taker) await tween(420, p => items.forEach((d, i) => d.group.position.lerpVectors(q[i], taker.handWorld(tmpV), p)));
   items.forEach(d => { scene.remove(d.group); docs.splice(docs.indexOf(d), 1); }); passports = []; sheets = [];
-  if (voice) { await wait(800); let quiet = 0; for (let i = 0; i < 52; i++) { await wait(250); quiet = voice.speaker() ? 0 : quiet + 250; if (quiet >= 1250) break; } }
+  if (taker) taker.giveWant = 0;
+  if (voice) { await wait(1200); let quiet = 0; for (let i = 0; i < 52; i++) { await wait(250); quiet = voice.speaker() ? 0 : quiet + 250; if (quiet >= 1250) break; } }
   voice?.end(); voice = null; renderSpeakers(null);
-  windowEnc = null; // they leave the counter
-  await wait(1600);
+  const g = group; group = [];
+  g.forEach(async (c, j) => {
+    await wait(j * 300);
+    if (choice === "admit") { await c.walkTo(-1.5 - j * .35, -1.2, 1.1); await c.walkTo(-1.5 - j * .35, 3.5, 1.1); }
+    else if (choice === "secondary") { await c.walkTo(-2.0, -1.5 + j * .15, .8); await c.walkTo(-4.1, -1.2 + j * .2, .8); }
+    else { await c.walkTo(2.1 + j * .35, -1.8, .7); await c.walkTo(5, -7, .7); }
+    c.obj.visible = false; c.mood = 0;
+  });
+  await wait(2200);
   showEnding(results[results.length - 1]);
   busy = false;
 }
