@@ -5,11 +5,12 @@
 <title>VOICE BORDER — Primary Inspection</title>
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0f1a2b;--navy2:#16243a;--line:rgba(160,180,210,.18);--txt:#d8dee8;--dim:#8a96a8;--ok:#4caf6a;--warn:#e0a83a;--bad:#d0473f}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Helvetica Neue",Arial,sans-serif;color:var(--txt)}
-canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas#gl{position:fixed;left:0;top:0;display:block}
 .hud{position:fixed;z-index:5}
 #top{top:0;left:0;right:340px;display:flex;justify-content:space-between;padding:12px 18px;font-size:12px;letter-spacing:2px;text-transform:uppercase;background:linear-gradient(rgba(0,0,0,.6),transparent);pointer-events:none}
 #top b{color:#e8c46a}
@@ -54,7 +55,7 @@ button:disabled,input:disabled{opacity:.35;cursor:default!important}
 #caption .who{color:#e8c46a;font-weight:700;margin-right:6px;letter-spacing:1px}
 #caption .me{color:#9fe0b0}
 @keyframes fade{from{opacity:0;transform:translateY(5px)}}
-#hint{top:40px;left:18px;font-size:11.5px;line-height:1.6;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:4px;pointer-events:none;transition:opacity 1s}
+#hint{top:150px;left:18px;font-size:11.5px;line-height:1.6;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:4px;pointer-events:none;transition:opacity 1s}
 #toast{top:76px;left:calc(50% - 170px);transform:translateX(-50%);background:#7a1f1b;padding:9px 16px;border-radius:4px;font-size:14px;display:none;pointer-events:none}
 /* ---- modals ---- */
 .modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(3,6,12,.72);backdrop-filter:blur(2px)}
@@ -76,6 +77,73 @@ button:disabled,input:disabled{opacity:.35;cursor:default!important}
 #overlay h1{margin:0 0 4px;font-size:40px;letter-spacing:8px}
 #overlay p{line-height:1.6;color:#c4ccd8}
 #overlay button{background:#2c5aa0;color:#fff;border:0;padding:12px 28px;font-size:14px;letter-spacing:3px;border-radius:4px;cursor:pointer}
+/* ===== 2026 game HUD ===== */
+html,body{font-family:Inter,"Helvetica Neue",Arial,sans-serif}
+.R{font-family:Rajdhani,Inter,sans-serif}
+#top{background:linear-gradient(rgba(4,8,16,.75),transparent);padding:14px 22px 26px;font-family:Rajdhani,sans-serif;font-size:14px;font-weight:600;letter-spacing:3px;align-items:flex-start}
+#top b{color:#ffd166}
+#rank{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:260px}
+#rankName{font-size:15px;letter-spacing:4px;color:#fff;text-shadow:0 0 12px rgba(120,180,255,.6)}
+#xpBar{width:240px;height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden}
+#xpFill{height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a78bfa);box-shadow:0 0 10px #38bdf8;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+#xpTxt{font-size:11px;color:#9fb3c8;letter-spacing:2px}
+#term{background:rgba(8,14,26,.78);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border-left:1px solid rgba(120,180,255,.16)}
+#term h2,.sec .lbl{font-family:Rajdhani,sans-serif;font-weight:700;font-size:12px;letter-spacing:4px;color:#7fa6d8}
+.ck{font-family:Rajdhani,sans-serif;font-weight:600;font-size:14px;letter-spacing:2px;padding:6px 8px;margin:3px 0;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid transparent;transition:all .3s}
+.ck.ok{border-color:rgba(76,175,106,.45);background:rgba(76,175,106,.08)}
+.ck.clarify{border-color:rgba(224,168,58,.5);background:rgba(224,168,58,.08)}
+.ck.flash{animation:ckPop .7s}
+@keyframes ckPop{0%{transform:scale(1)}30%{transform:scale(1.04);box-shadow:0 0 22px rgba(120,200,255,.35)}100%{transform:scale(1)}}
+#decisions button{font-family:Rajdhani,sans-serif;font-size:13px;letter-spacing:3px;border-radius:8px;padding:12px 4px;transition:all .15s}
+#decisions button:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#decisions .a:hover{background:rgba(76,175,106,.15)}#decisions .s:hover{background:rgba(224,168,58,.15)}#decisions .d:hover{background:rgba(208,71,63,.15)}
+#pttBtn{font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:3px;border-radius:8px;background:linear-gradient(180deg,rgba(56,189,248,.14),rgba(56,189,248,.04));border-color:rgba(56,189,248,.35)}
+#caption .c{font-family:Inter,sans-serif;font-weight:500;background:rgba(4,8,16,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 18px}
+#caption .who{font-family:Rajdhani,sans-serif;letter-spacing:2px;color:#ffd166}
+/* meters */
+#meters{top:64px;left:22px;display:flex;flex-direction:column;gap:10px;pointer-events:none;opacity:0;transition:opacity .6s}
+#meters.on{opacity:1}
+.meter{width:230px}
+.meter .mh{display:flex;justify-content:space-between;font-family:Rajdhani,sans-serif;font-weight:700;font-size:12px;letter-spacing:3px;color:#cfd8e3;margin-bottom:4px;text-shadow:0 1px 3px #000}
+.meter .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+#susFill{height:100%;width:0;background:linear-gradient(90deg,#4ade80,#facc15,#ef4444);background-size:230px 100%;transition:width .6s}
+#timerTxt{font-family:Rajdhani,sans-serif;font-size:26px;font-weight:700;letter-spacing:2px;color:#fff;text-shadow:0 0 14px rgba(56,189,248,.5)}
+/* xp popups */
+#pops{right:360px;top:150px;width:300px;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.pop{font-family:Rajdhani,sans-serif;font-weight:700;font-size:16px;letter-spacing:2px;padding:6px 12px;border-radius:8px;background:rgba(8,14,26,.75);border:1px solid rgba(56,189,248,.4);color:#7dd3fc;box-shadow:0 0 18px rgba(56,189,248,.25);animation:pop 2.6s forwards}
+.pop.warn{color:#fcd34d;border-color:rgba(250,204,21,.45);box-shadow:0 0 18px rgba(250,204,21,.2)}
+@keyframes pop{0%{opacity:0;transform:translateX(30px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+/* cinematic */
+.lb{position:fixed;left:0;width:calc(100% - 340px);height:0;background:#000;z-index:4;transition:height .9s cubic-bezier(.6,0,.2,1)}
+#lbT{top:0}#lbB{bottom:0}
+body.cine .lb{height:9vh}
+#lower3{left:6%;bottom:13vh;z-index:6;opacity:0;transform:translateX(-30px);transition:all .7s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+body.cine #lower3{opacity:1;transform:none}
+#lower3 .t1{font-family:Rajdhani,sans-serif;font-size:13px;font-weight:700;letter-spacing:5px;color:#38bdf8}
+#lower3 .t2{font-family:Rajdhani,sans-serif;font-size:40px;font-weight:700;letter-spacing:3px;color:#fff;line-height:1.05;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+#lower3 .t3{font-size:13px;color:#c7d2df;letter-spacing:1px;margin-top:4px}
+#lower3 .ln{width:60px;height:3px;background:#38bdf8;margin:8px 0;box-shadow:0 0 12px #38bdf8}
+/* stamp slam */
+#slam{inset:0;width:calc(100% - 340px);display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:7}
+#slam .s{font-family:Rajdhani,sans-serif;font-weight:700;font-size:120px;letter-spacing:10px;padding:6px 36px;border:10px solid currentColor;border-radius:14px;transform:rotate(-8deg);animation:slam .9s cubic-bezier(.2,1.4,.3,1) forwards;text-shadow:0 0 40px currentColor;mix-blend-mode:screen}
+@keyframes slam{0%{opacity:0;transform:rotate(-8deg) scale(2.6)}18%{opacity:1;transform:rotate(-8deg) scale(.95)}30%{transform:rotate(-8deg) scale(1)}75%{opacity:1}100%{opacity:0;transform:rotate(-8deg) scale(1.05)}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:8;transition:opacity .5s}
+#flash.on{opacity:.35;transition:none}
+/* day intro */
+#dayCard{position:fixed;inset:0;z-index:25;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;opacity:1;transition:opacity 1.2s}
+#dayCard .d1{font-family:Rajdhani,sans-serif;letter-spacing:12px;font-size:16px;color:#38bdf8;opacity:0;animation:rise 1s .2s forwards}
+#dayCard .d2{font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:8px;font-size:64px;color:#fff;opacity:0;animation:rise 1s .5s forwards}
+#dayCard .d3{font-size:14px;letter-spacing:3px;color:#8fa3ba;opacity:0;animation:rise 1s .9s forwards}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* ending stars */
+.stars{display:flex;gap:10px;margin:10px 0 6px}
+.stars span{font-size:44px;color:#2a3446;filter:drop-shadow(0 0 0 transparent);transform:scale(.4);opacity:0;animation:star .5s forwards}
+.stars span.on{color:#ffd166;filter:drop-shadow(0 0 14px rgba(255,209,102,.8))}
+@keyframes star{to{transform:scale(1);opacity:1}}
+.xpGain{font-family:Rajdhani,sans-serif;font-weight:700;font-size:22px;letter-spacing:3px;color:#7dd3fc}
+#ending h1,#overlay h1,.modal h3{font-family:Rajdhani,sans-serif}
+.modal .card,#overlay .card{border-radius:14px;background:rgba(10,16,28,.92);backdrop-filter:blur(14px)}
+.btns .go,#overlay button{font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:4px;border-radius:10px;background:linear-gradient(180deg,#3b82f6,#1d4ed8);box-shadow:0 8px 30px rgba(59,130,246,.35)}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -83,7 +151,15 @@ button:disabled,input:disabled{opacity:.35;cursor:default!important}
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div id="top" class="hud"><div>SFO · International Arrivals · Primary Inspection · Booth 07</div><div>23.11.2026 · Encounter <b id="num">0</b>/<span id="total">0</span> · Score <b id="score">0</b> · <span id="modeTag"></span></div></div>
+<div id="top" class="hud"><div>SFO · ARRIVALS · BOOTH 07<br><span style="color:#7fa6d8;font-size:12px">ENCOUNTER <b id="num">0</b>/<span id="total">0</span></span></div>
+<div id="rank"><div id="rankName">TRAINEE</div><div id="xpBar"><div id="xpFill"></div></div><div id="xpTxt">0 XP</div></div>
+<div style="text-align:right">SCORE <b id="score">0</b><br><span style="color:#7fa6d8;font-size:12px" id="modeTag"></span></div></div>
+<div id="lbT" class="lb"></div><div id="lbB" class="lb"></div>
+<div id="lower3" class="hud"></div>
+<div id="meters" class="hud"><div class="meter"><div class="mh"><span>INTERVIEW</span><span id="timerTxt">00:00</span></div></div>
+<div class="meter"><div class="mh"><span>SUSPICION</span><span id="susTxt">LOW</span></div><div class="bar"><div id="susFill"></div></div></div></div>
+<div id="pops" class="hud"></div><div id="slam" class="hud"></div><div id="flash"></div>
+<div id="dayCard"><div class="d1">U.S. CUSTOMS &amp; BORDER PROTECTION</div><div class="d2">NIGHT SHIFT</div><div class="d3">SFO INTERNATIONAL · TERMINAL A · 22:40 · 23 NOV 2026</div></div>
 <div id="hint" class="hud">🖱 Move the mouse to look around · <b>Hold SPACE</b> and speak to the travelers<br>Click passports/papers to hold them up · Click a line to point at it · Click a stamp or a terminal button to decide · <b>N</b> / red desk button = next</div>
 <div id="caption" class="hud"></div>
 <div id="toast" class="hud"></div>
@@ -122,6 +198,12 @@ button:disabled,input:disabled{opacity:.35;cursor:default!important}
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -142,18 +224,49 @@ $("introMode").textContent = ENGINE === "elevenlabs" ? "Travelers are live Eleve
 const renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .85;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x2a2e34);
-scene.fog = new THREE.Fog(0x3a3f46, 10, 26);
+scene.fog = new THREE.Fog(0x2c3138, 12, 30);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.4;
 const camera = new THREE.PerspectiveCamera(62, 1, 0.02, 60);
 camera.position.set(0, 1.27, 0.42); camera.rotation.order = "YXZ";
 const VIEW_W = () => innerWidth - 340;
-function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = VIEW_W() / innerHeight; camera.updateProjectionMatrix(); renderer.setViewport(0, 0, VIEW_W(), innerHeight); }
+// cinematic post stack: GTAO → bloom → AgX output → grade (teal/orange, vignette, grain, chromatic aberration)
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, 800, 600); gtao.blendIntensity = .9; composer.addPass(gtao);
+const bloom = new UnrealBloomPass(new THREE.Vector2(800, 600), .3, .5, .9); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const grade = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(800, 600) }, vig: { value: .85 } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time; uniform vec2 res; uniform float vig; varying vec2 vUv;
+    float rnd(vec2 c){ return fract(sin(dot(c, vec2(12.9898,78.233))) * 43758.5453); }
+    void main(){
+      vec2 d = vUv - .5; float r = dot(d, d); float ca = .006 * r;
+      vec3 c = vec3(texture2D(tDiffuse, vUv + d * ca).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - d * ca).b);
+      float l = dot(c, vec3(.299,.587,.114));
+      c = mix(c, c * vec3(.9, 1.0, 1.08), 1. - smoothstep(0., .45, l));   // cool shadows
+      c = mix(c, c * vec3(1.06, 1.0, .93), smoothstep(.55, 1., l));       // warm highlights
+      c = mix(vec3(l), c, 1.22);                                           // restore saturation lost in AgX
+      c = (c - .5) * 1.14 + .5;
+      c *= 1. - r * vig;
+      c += (rnd(vUv * res + fract(time)) - .5) * .028;
+      gl_FragColor = vec4(c, 1.);
+    }`,
+});
+composer.addPass(grade);
+function resize() {
+  const w = VIEW_W(), h = innerHeight;
+  renderer.setSize(w, h); composer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); composer.setSize(w, h);
+  gtao.setSize(w, h); grade.uniforms.res.value.set(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
 resize(); addEventListener("resize", resize);
+let fovWant = 62;
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .7, metalness: 0, ...o });
 function box(w, h, d, mat, x, y, z, parent = scene, shadow = true) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; }
@@ -226,7 +339,7 @@ const yline = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .14), M(0xffffff, { ma
 
 /* ---------- booths ---------- */
 const panelM = M(0x5f656c, { roughness: .5, metalness: .25 }), frameM = M(0x2e3238, { metalness: .7, roughness: .35 });
-const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdff0f2, transparent: true, opacity: .1, roughness: .02, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false });
+const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdff0f2, transparent: true, opacity: .05, roughness: .02, envMapIntensity: .45, side: THREE.DoubleSide, depthWrite: false });
 const edgeM = new THREE.MeshStandardMaterial({ color: 0x8fcfc4, transparent: true, opacity: .5, roughness: .1 });
 function glassPane(w, h, x, y, z, ry = 0) { plane(w, h, glassM, x, y, z, ry); box(ry ? .012 : w, .012, ry ? w : .012, edgeM, x, y + h / 2, z, scene, false); }
 function boothShell(cx) {
@@ -596,7 +709,11 @@ function loop(now) {
     c.update(dt, now);
   }
   micLed.material.color.set(micState === "recording" ? 0xff2a2a : micState === "open" ? 0x30d060 : micState === "speaking" ? 0x3a7aff : 0x334455);
-  renderer.render(scene, camera);
+  grade.uniforms.time.value = now / 1000;
+  camera.fov += (fovWant - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
+  if (enc && !decided && encStart) { const t = Math.floor((performance.now() - encStart) / 1000); $("timerTxt").textContent = String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
+  suspicion = Math.max(0, suspicion - dt * .6); $("susFill").style.width = suspicion + "%"; $("susTxt").textContent = suspicion > 66 ? "HIGH" : suspicion > 33 ? "ELEVATED" : "LOW";
+  composer.render(dt);
   requestAnimationFrame(loop);
 }
 
@@ -646,6 +763,14 @@ const A_RX = {
   companion: /traveling together|travelling together|\balone\b|co-?founder|my friend|sixteen|eighteen/i,
 };
 const UNSURE = /never met|only (know|met) him online|met him online|online|not sure|i think|maybe|don'?t know|not yet|i guess|no idea|give or take|when the work is done|expired|repeat the question|sixteen/i;
+/* ===== gamification: XP, rank, suspicion, popups ===== */
+const RANKS = [[0, "TRAINEE"], [50, "OFFICER"], [120, "SENIOR OFFICER"], [220, "SUPERVISOR"], [350, "PORT DIRECTOR"]];
+let xp = 0, suspicion = 0, encStart = 0;
+function rankOf(x) { let r = RANKS[0], nx = null; for (let i = 0; i < RANKS.length; i++) if (x >= RANKS[i][0]) { r = RANKS[i]; nx = RANKS[i + 1] || null; } return { name: r[1], from: r[0], to: nx ? nx[0] : r[0] + 1, next: nx }; }
+function renderXP() { const r = rankOf(xp); $("rankName").textContent = r.name; $("xpFill").style.width = Math.min(100, (xp - r.from) / (r.to - r.from) * 100) + "%"; $("xpTxt").textContent = `${xp} XP` + (r.next ? ` · ${r.next[0] - xp} TO ${r.next[1]}` : ""); }
+function popup(text, warn = false) { const d = document.createElement("div"); d.className = "pop" + (warn ? " warn" : ""); d.textContent = text; $("pops").append(d); setTimeout(() => d.remove(), 2700); }
+function gainXP(n, label, warn) { const before = rankOf(xp).name; xp += n; popup(`+${n} XP · ${label}`, warn); renderXP(); beep(warn ? 700 : 1480, 70, .05); const after = rankOf(xp).name; if (after !== before) setTimeout(() => { popup(`▲ RANK UP · ${after}`); chime(); }, 600); }
+renderXP();
 function noteTopic(k, speaker, text) {
   const c = checklist[k]; if (!c) return;
   const unsure = UNSURE.test(text);
@@ -653,7 +778,12 @@ function noteTopic(k, speaker, text) {
   if (unsure) c.state = "clarify";
   else if (c.state === "none" || (c.state === "clarify" && pendingTopics.has(k) && c.notes.length >= 2)) c.state = "ok";
   c.notes.push(`${speaker}: ${text}`);
-  if (prev !== c.state) { keyclick(); renderChecklist(k); }
+  if (prev !== c.state) {
+    keyclick(); renderChecklist(k);
+    const name = TOPICS.find(t => t[0] === k)[1];
+    if (c.state === "ok") { gainXP(5, name + " CONFIRMED"); suspicion = Math.max(0, suspicion - 8); }
+    if (c.state === "clarify") { gainXP(3, "INCONSISTENCY FLAGGED", true); suspicion = Math.min(100, suspicion + 28); }
+  }
 }
 function analyzeAnswer(speakerName, text, meta) {
   // scripted engine tells us exactly which topic an answer belongs to; live agents fall back to the last question
@@ -814,8 +944,11 @@ async function next() {
   addTranscript("", `— Encounter ${idx + 1}: ${enc.title} approaching the booth —`, "sys");
   ENCOUNTERS.slice(idx + 1).forEach((e, i) => e.members.forEach((m, j) => { const c = chars[m.id]; if (!c) return; const [x, z] = spotFor(i, j, e.members.length); c.walkTo(x, z, .7).then(() => c.faceBooth()); }));
   const n = group.length;
+  $("lower3").innerHTML = `<div class="t1">INCOMING · ${enc.members.length > 1 ? "GROUP OF " + enc.members.length : "SINGLE TRAVELER"}</div><div class="ln"></div><div class="t2">${enc.title.toUpperCase()}</div><div class="t3">${enc.documents.find(d => d.type === "passport").fields.Nationality} → ${enc.trip.destination} · ${enc.members.map(m => m.age).join(" & ")} y/o</div>`;
+  document.body.classList.add("cine"); fovWant = 48; $("meters").classList.remove("on");
   await Promise.all(group.map(async (c, j) => { await wait(j * 350); await c.walkTo(-0.2 + (j - (n - 1) / 2) * .65, -2.05, 1.0); await c.walkTo((j - (n - 1) / 2) * .62, -1.32 - j * .04, .8); c.faceBooth(); }));
   myLamp.material.color.set(0xd03a37);
+  document.body.classList.remove("cine"); fovWant = 62; suspicion = 0; encStart = performance.now(); $("meters").classList.add("on");
   setMic("waiting", "Connecting…");
   try {
     voice = await createVoice(enc, {
@@ -866,6 +999,7 @@ async function pressStamp(stamp, pd, choice) {
   await tween(340, p => { stamp.position.lerpVectors(home, up, p); stamp.position.y += Math.sin(p * Math.PI) * .06; });
   await tween(100, p => stamp.position.lerpVectors(up, target, p), p => p * p);
   thump(); setTimeout(() => thump(60, .3), 60); pd.visa.stamp(choice);
+  if (pd === passports[0]) { $("slam").innerHTML = `<div class="s" style="color:${INK[choice]}">${STAMP_TXT[choice]}</div>`; $("flash").classList.add("on"); requestAnimationFrame(() => requestAnimationFrame(() => $("flash").classList.remove("on"))); fovWant = 56; setTimeout(() => fovWant = 62, 500); }
   camera.position.z += .004; setTimeout(() => camera.position.z -= .004, 80);
   await wait(160);
   await tween(380, p => { stamp.position.lerpVectors(target, home, p); stamp.position.y += Math.sin(p * Math.PI) * .08; });
@@ -879,7 +1013,11 @@ async function decide(choice) {
   for (const pd of passports) await pressStamp(STAMPS[choice], pd, choice);
   const a = enc.assessment[choice], covered = TOPICS.filter(([k]) => checklist[k].state !== "none").length;
   const pts = a.points + covered; score += pts; $("score").textContent = score;
-  results.push({ enc, choice, a, covered, pts, best: enc.assessment.best === choice });
+  const best = enc.assessment.best === choice, secs = (performance.now() - encStart) / 1000;
+  const stars = best && covered >= 4 ? 3 : (best || a.points > 0) && covered >= 2 ? 2 : 1;
+  const fast = secs < 150 && covered >= 3;
+  results.push({ enc, choice, a, covered, pts, best, stars, secs, fast, xpGain: stars * 15 + (fast ? 10 : 0) });
+  $("meters").classList.remove("on");
   screenState = { docs: passports, result: choice }; drawScreen(screenState); keyclick();
   addTranscript("", `Decision: ${STAMP_TXT[choice]}`, "sys");
   passports[0].want = 1; await wait(1300); passports[0].want = 0; await wait(450);
@@ -920,9 +1058,12 @@ function showEnding(r) {
   card.innerHTML = `<div style="font-size:11px;letter-spacing:3px;color:var(--dim)">${r.enc.title.toUpperCase()}</div><h1 style="color:${INK[r.choice]}">${T[0]}</h1><p style="color:#c4ccd8">${T[1]}</p>
     <p style="line-height:1.55">${r.best ? "⭐ " : ""}${r.a.note}</p>
     <p style="font-size:12px;color:var(--dim)">Interview coverage: ${cov}</p>
+    <div class="stars">${[1, 2, 3].map(i => `<span class="${i <= r.stars ? "on" : ""}" style="animation-delay:${.25 + i * .22}s">★</span>`).join("")}</div>
+    <div class="xpGain">+${r.xpGain} XP${r.fast ? " · ⚡ EFFICIENT INTERVIEW" : ""}</div>
     <p style="font-size:13px">Points this encounter: <b>${r.pts >= 0 ? "+" : ""}${r.pts}</b> (decision ${r.a.points >= 0 ? "+" : ""}${r.a.points}, coverage +${r.covered})</p>
     <div class="btns"><button class="go" id="endGo">${idx + 1 < ENCOUNTERS.length ? "NEXT TRAVELER" : "END SHIFT"}</button></div>`;
   $("ending").style.display = "flex"; requestAnimationFrame(() => $("ending").classList.add("show"));
+  setTimeout(() => { xp += 0; const before = rankOf(xp).name; xp += r.xpGain; renderXP(); const after = rankOf(xp).name; if (after !== before) popup(`▲ RANK UP · ${after}`); for (let i = 1; i <= r.stars; i++) setTimeout(() => beep(900 + i * 220, 90, .06), 300 + i * 220); }, 300);
   $("endGo").onclick = () => { $("ending").classList.remove("show"); setTimeout(() => $("ending").style.display = "none", 400); setMic("off", "Booth idle — press N for the next traveler"); next(); };
 }
 
@@ -940,8 +1081,11 @@ $("loading").textContent = ""; $("startBtn").disabled = false;
 $("startBtn").onclick = async () => {
   AC.resume(); ambience();
   if (ENGINE === "elevenlabs" || SR) { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); } catch { toast("Microphone blocked — you can type in the terminal."); } }
-  $("overlay").style.display = "none"; setTimeout(() => $("hint").style.opacity = 0, 16000);
-  setMic("off", "Booth open"); await wait(1200); next();
+  $("overlay").style.display = "none";
+  const dc = $("dayCard"); dc.style.display = "flex"; chime();
+  await wait(3200); dc.style.opacity = 0; setTimeout(() => dc.style.display = "none", 1300);
+  setTimeout(() => $("hint").style.opacity = 0, 16000);
+  setMic("off", "Booth open"); await wait(900); next();
 };
 window.__game = { next, decide, officerSays, openDecision, get state() { return { idx, decided, busy, handedOver, score, checklist }; } };
 </script>
