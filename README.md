@@ -1,6 +1,6 @@
-# VOICE BORDER — voice-driven immigration interview (ElevenLabs hackathon)
+# 2EnState — voice-driven immigration interview (ElevenLabs hackathon)
 
-## [▶ PLAY NOW — stefancretu577-cell.github.io/voice-border](https://stefancretu577-cell.github.io/voice-border/)
+## [▶ PLAY NOW — stefancretu577-cell.github.io/2EnState](https://stefancretu577-cell.github.io/2EnState/)
 
 
 First-person 3D CBP primary-inspection booth at SFO. You **talk** to travelers (open mic, ElevenLabs voices), take and
@@ -10,7 +10,7 @@ First encounter: **Rareș (18) & Ștefan (16)** — Romanian high-school-hackath
 (met online, never in person), trip paid by family. (Anya & Viktor are written but `enabled:false` until their 3D models exist.)
 
 ## ▶ Play in the browser
-**https://stefancretu577-cell.github.io/voice-border/** — open in Chrome, allow the microphone, and talk.
+**https://stefancretu577-cell.github.io/2EnState/** — open in Chrome, allow the microphone, and talk.
 (Static build on GitHub Pages: the browser configures the shared ElevenLabs agent itself, no server needed.
 Deployed automatically by `.github/workflows/pages.yml` on every push to `main`.)
 

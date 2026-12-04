@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BORDERLINE server — zero dependencies.
+"""2EnState server — zero dependencies.
 - serves ./public
 - creates one ElevenLabs Conversational AI agent per traveler (cached in agents.json)
 - hands the browser a signed URL so the API key never leaves the server
@@ -130,7 +130,7 @@ def ensure_agents():
     voices = voices_once()
     for e in missing:
         prompt, first, tts = build_agent(e, voices)
-        body = {"name": f"Borderline – {e['title']}",
+        body = {"name": f"2EnState – {e['title']}",
                 "conversation_config": {"agent": {"first_message": first, "language": "en", "prompt": {"prompt": prompt, "temperature": 0.85}},
                                         "tts": tts, "turn": {"turn_timeout": 20}}}
         try:
@@ -191,5 +191,5 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8787))
     if "--reset" in sys.argv and os.path.exists(CACHE):
         os.remove(CACHE)
-    print(f"BORDERLINE running on http://localhost:{port}  (" + ("API key: per-encounter agents" if KEY else f"shared agent {AGENT_ID} with overrides") + ")")
+    print(f"2EnState running on http://localhost:{port}  (" + ("API key: per-encounter agents" if KEY else f"shared agent {AGENT_ID} with overrides") + ")")
     ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
