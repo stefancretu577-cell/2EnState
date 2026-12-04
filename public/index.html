@@ -55,7 +55,7 @@ button:disabled,input:disabled{opacity:.35;cursor:default!important}
 #caption .who{color:#e8c46a;font-weight:700;margin-right:6px;letter-spacing:1px}
 #caption .me{color:#9fe0b0}
 @keyframes fade{from{opacity:0;transform:translateY(5px)}}
-#hint{top:150px;left:18px;font-size:11.5px;line-height:1.6;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:4px;pointer-events:none;transition:opacity 1s}
+#hint{top:210px;left:18px;font-size:11.5px;line-height:1.6;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:4px;pointer-events:none;transition:opacity 1s}
 #toast{top:76px;left:calc(50% - 170px);transform:translateX(-50%);background:#7a1f1b;padding:9px 16px;border-radius:4px;font-size:14px;display:none;pointer-events:none}
 /* ---- modals ---- */
 .modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(3,6,12,.72);backdrop-filter:blur(2px)}
@@ -78,6 +78,20 @@ button:disabled,input:disabled{opacity:.35;cursor:default!important}
 #overlay p{line-height:1.6;color:#c4ccd8}
 #overlay button{background:#2c5aa0;color:#fff;border:0;padding:12px 28px;font-size:14px;letter-spacing:3px;border-radius:4px;cursor:pointer}
 /* ===== 2026 game HUD ===== */
+.wprompt{position:fixed;transform:translate(-50%,-120%);z-index:6;pointer-events:none;font-family:Rajdhani,sans-serif;font-weight:700;font-size:13px;letter-spacing:2px;color:#e0f2fe;background:rgba(8,14,26,.8);border:1px solid rgba(125,211,252,.55);border-radius:8px;padding:5px 10px;box-shadow:0 0 16px rgba(56,189,248,.35);opacity:0;transition:opacity .25s;white-space:nowrap}
+.wprompt.on{opacity:1;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,-135%)}}
+#obj{top:150px;left:22px;opacity:0;transition:opacity .4s;pointer-events:none}
+#obj.on{opacity:1}
+#obj .ot{font-family:Rajdhani,sans-serif;font-weight:700;font-size:11px;letter-spacing:4px;color:#ffd166}
+#objTxt{font-family:Rajdhani,sans-serif;font-weight:700;font-size:20px;letter-spacing:1px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.7);border-left:3px solid #ffd166;padding-left:10px;margin-top:4px}
+#obj.bump #objTxt{animation:objIn .6s cubic-bezier(.2,1.3,.3,1)}
+@keyframes objIn{from{opacity:0;transform:translateX(-16px)}}
+#suggest{left:calc(50% - 170px);transform:translateX(-50%);bottom:96px;display:flex;gap:8px;align-items:center;opacity:0;transition:opacity .4s;pointer-events:auto}
+#suggest.on{opacity:1}
+#suggest .lbl{font-family:Rajdhani,sans-serif;font-weight:700;font-size:11px;letter-spacing:3px;color:#7fa6d8}
+#suggest button{font-family:Inter,sans-serif;font-size:13px;color:#e2e8f0;background:rgba(8,14,26,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 14px;cursor:pointer;transition:all .15s}
+#suggest button:hover{border-color:#7dd3fc;color:#fff;transform:translateY(-2px);box-shadow:0 0 14px rgba(56,189,248,.3)}
 html,body{font-family:Inter,"Helvetica Neue",Arial,sans-serif}
 .R{font-family:Rajdhani,Inter,sans-serif}
 #top{background:linear-gradient(rgba(4,8,16,.75),transparent);padding:14px 22px 26px;font-family:Rajdhani,sans-serif;font-size:14px;font-weight:600;letter-spacing:3px;align-items:flex-start}
@@ -158,7 +172,7 @@ body.cine #lower3{opacity:1;transform:none}
 <div id="lower3" class="hud"></div>
 <div id="meters" class="hud"><div class="meter"><div class="mh"><span>INTERVIEW</span><span id="timerTxt">00:00</span></div></div>
 <div class="meter"><div class="mh"><span>SUSPICION</span><span id="susTxt">LOW</span></div><div class="bar"><div id="susFill"></div></div></div></div>
-<div id="pops" class="hud"></div><div id="slam" class="hud"></div><div id="flash"></div>
+<div id="pops" class="hud"></div><div id="obj" class="hud"><div class="ot">OBJECTIVE</div><div id="objTxt"></div></div><div id="suggest" class="hud"></div><div id="slam" class="hud"></div><div id="flash"></div>
 <div id="dayCard"><div class="d1">U.S. CUSTOMS &amp; BORDER PROTECTION</div><div class="d2">NIGHT SHIFT</div><div class="d3">SFO INTERNATIONAL · TERMINAL A · 22:40 · 23 NOV 2026</div></div>
 <div id="hint" class="hud">🖱 Move the mouse to look around · <b>Hold SPACE</b> and speak to the travelers<br>Click passports/papers to hold them up · Click a line to point at it · Click a stamp or a terminal button to decide · <b>N</b> / red desk button = next</div>
 <div id="caption" class="hud"></div>
@@ -204,6 +218,10 @@ import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -231,6 +249,7 @@ scene.fog = new THREE.Fog(0x2c3138, 12, 30);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.4;
+new RGBELoader().load("tex/lobby_1k.hdr", t => { t.mapping = THREE.EquirectangularReflectionMapping; scene.environment = pmrem.fromEquirectangular(t).texture; scene.environmentIntensity = .5; t.dispose(); });
 const camera = new THREE.PerspectiveCamera(62, 1, 0.02, 60);
 camera.position.set(0, 1.27, 0.42); camera.rotation.order = "YXZ";
 const VIEW_W = () => innerWidth - 340;
@@ -239,6 +258,10 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const gtao = new GTAOPass(scene, camera, 800, 600); gtao.blendIntensity = .9; composer.addPass(gtao);
 const bloom = new UnrealBloomPass(new THREE.Vector2(800, 600), .3, .5, .9); composer.addPass(bloom);
+const outline = new OutlinePass(new THREE.Vector2(800, 600), scene, camera);
+Object.assign(outline, { edgeStrength: 4, edgeGlow: .6, edgeThickness: 1.5, pulsePeriod: 2.2 });
+outline.visibleEdgeColor.set(0x7dd3fc); outline.hiddenEdgeColor.set(0x1e3a5f);
+composer.addPass(outline);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, res: { value: new THREE.Vector2(800, 600) }, vig: { value: .85 } },
@@ -251,7 +274,8 @@ const grade = new ShaderPass({
       float l = dot(c, vec3(.299,.587,.114));
       c = mix(c, c * vec3(.9, 1.0, 1.08), 1. - smoothstep(0., .45, l));   // cool shadows
       c = mix(c, c * vec3(1.06, 1.0, .93), smoothstep(.55, 1., l));       // warm highlights
-      c = mix(vec3(l), c, 1.22);                                           // restore saturation lost in AgX
+      c *= vec3(.965, 1.02, .955);                                         // neutralise the lobby HDRI magenta cast
+      c = mix(vec3(l), c, 1.18);                                           // restore saturation lost in AgX
       c = (c - .5) * 1.14 + .5;
       c *= 1. - r * vig;
       c += (rnd(vUv * res + fract(time)) - .5) * .028;
@@ -262,14 +286,19 @@ composer.addPass(grade);
 function resize() {
   const w = VIEW_W(), h = innerHeight;
   renderer.setSize(w, h); composer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); composer.setSize(w, h);
-  gtao.setSize(w, h); grade.uniforms.res.value.set(w, h);
+  gtao.setSize(w, h); outline.setSize(w, h); grade.uniforms.res.value.set(w, h);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 resize(); addEventListener("resize", resize);
 let fovWant = 62;
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .7, metalness: 0, ...o });
-function box(w, h, d, mat, x, y, z, parent = scene, shadow = true) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; }
+const texL = new THREE.TextureLoader();
+function pbr(name, rep, o = {}) {
+  const t = (k, srgb) => { const x = texL.load(`tex/${name}_${k}.jpg`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rep[0], rep[1]); x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
+  return new THREE.MeshStandardMaterial({ map: t("diff", true), normalMap: t("nor"), roughnessMap: t("rough"), roughness: 1, ...o });
+}
+function box(w, h, d, mat, x, y, z, parent = scene, shadow = true) { const r = Math.min(.012, Math.min(w, h, d) * .45); const m = new THREE.Mesh(Array.isArray(mat) || r < .002 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, r), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; }
 function cyl(rt, rb, h, mat, x, y, z, parent = scene, seg = 24) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
 function canvasTex(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.canvas = c; return t; }
 function plane(w, h, mat, x, y, z, ry = 0, parent = scene) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m; }
@@ -282,9 +311,9 @@ const floorTex = canvasTex(512, 512, (g, w, h) => {
   for (let k = 0; k < 2200; k++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .07})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
 });
 floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(20, 20);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), M(0xffffff, { map: floorTex, roughness: .22, metalness: .05 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), pbr("floor", [14, 14], { roughness: .55, envMapIntensity: 1.2, normalScale: new THREE.Vector2(.6, .6) }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-const wallM = M(0x9ea3a9, { roughness: .9 });
+const wallM = pbr("wall", [6, 1], { color: 0xd9dde2 });
 box(40, 4.2, .2, wallM, 0, 2.1, -11); box(.2, 4.2, 40, wallM, -10, 2.1, 0); box(.2, 4.2, 40, wallM, 10, 2.1, 0);
 box(40, .1, 40, M(0x6b6f75, { roughness: .95 }), 0, 4.2, 0, scene, false);
 for (let x = -7; x <= 7; x += 3.5) for (let z = -10; z <= 3; z += 2.6) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .12), new THREE.MeshBasicMaterial({ color: 0xe9f3ea })); p.rotation.x = Math.PI / 2; p.position.set(x, 4.14, z); scene.add(p); }
@@ -305,7 +334,7 @@ const signTex = canvasTex(1024, 220, (g, w, h) => {
   g.fillStyle = "#fff"; g.font = "bold 62px Helvetica, Arial"; g.fillText("U.S. Customs and", 235, 92); g.fillText("Border Protection", 235, 162);
   g.font = "30px Helvetica, Arial"; g.fillStyle = "#c8d4ee"; g.fillText("VISITORS · ALL PASSPORTS", 760, 200);
 });
-const signG = new THREE.Group(); signG.position.set(0, 3.1, -3.6); scene.add(signG);
+const signG = new THREE.Group(); signG.position.set(0, 3.35, -5.2); signG.scale.setScalar(.8); scene.add(signG);
 plane(4.4, .95, new THREE.MeshBasicMaterial({ map: signTex, color: 0xdddddd }), 0, 0, .031, 0, signG);
 box(4.7, 1.15, .06, M(0xb3b8be, { metalness: .9, roughness: .25 }), 0, 0, 0, signG);
 for (const s of [-1, 1]) { const cap = cyl(.58, .58, .07, M(0xb3b8be, { metalness: .9, roughness: .25 }), s * 2.35, 0, 0, signG, 32); cap.rotation.z = Math.PI / 2; cap.scale.set(1, 1, .12); }
@@ -338,13 +367,13 @@ const lineTex = canvasTex(512, 64, (g, w, h) => { g.fillStyle = "#e3b52a"; g.fil
 const yline = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .14), M(0xffffff, { map: lineTex })); yline.rotation.x = -Math.PI / 2; yline.position.set(0, .002, -2.0); scene.add(yline);
 
 /* ---------- booths ---------- */
-const panelM = M(0x5f656c, { roughness: .5, metalness: .25 }), frameM = M(0x2e3238, { metalness: .7, roughness: .35 });
+const panelM = pbr("metal", [2, 1], { color: 0x8a929b, metalness: .55, roughness: .9 }), frameM = M(0x2e3238, { metalness: .7, roughness: .35 });
 const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdff0f2, transparent: true, opacity: .05, roughness: .02, envMapIntensity: .45, side: THREE.DoubleSide, depthWrite: false });
 const edgeM = new THREE.MeshStandardMaterial({ color: 0x8fcfc4, transparent: true, opacity: .5, roughness: .1 });
 function glassPane(w, h, x, y, z, ry = 0) { plane(w, h, glassM, x, y, z, ry); box(ry ? .012 : w, .012, ry ? w : .012, edgeM, x, y + h / 2, z, scene, false); }
 function boothShell(cx) {
   box(1.9, 1.07, .25, panelM, cx, .535, -.72);
-  box(2.0, .035, .4, M(0x9da3aa, { roughness: .3, metalness: .2 }), cx, 1.085, -.72);
+  box(2.0, .035, .4, pbr("metal", [3, 1], { color: 0xc9ced4, metalness: .92, roughness: .55 }), cx, 1.085, -.72);
   for (const s of [-1, 1]) { box(.25, 1.07, 1.5, panelM, cx + s * .95, .535, 0); glassPane(1.5, .95, cx + s * .95, 1.58, 0, Math.PI / 2); }
   glassPane(1.86, .98, cx, 1.62, -.64);
   box(1.9, .025, .04, frameM, cx, 1.115, -.64, scene, false);
@@ -356,7 +385,7 @@ const myLamp = boothShell(0); boothShell(-2.5); boothShell(2.5);
 for (const cx of [-2.5, 2.5]) { box(.45, .08, .45, M(0x161616), cx, .5, .1); box(.45, .5, .06, M(0x161616), cx, .8, .33); }
 
 /* ---------- officer desk ---------- */
-box(1.7, .04, .95, M(0xb4b8bd, { roughness: .45 }), 0, .78, -.12);
+box(1.7, .04, .95, pbr("desk", [2, 1.2], { roughness: .9 }), 0, .78, -.12);
 box(1.7, .3, .08, M(0xa9adb2, { roughness: .45 }), 0, .93, -.57);
 box(1.66, .015, .14, M(0x80868c, { metalness: .5, roughness: .3 }), 0, 1.075, -.52);
 // terminal monitor
@@ -654,7 +683,7 @@ class Traveler {
       // hand the passport over: arm forward, forearm bent
       rotWorld(b.armR, right, -.8 * this.give); rotWorld(b.foreR, right, -.35 * this.give);
       // head: look at the officer (or whoever is speaking), nod while talking, droop if denied
-      const tgt = this.lookAt ? this.lookAt.obj.position.clone().setY(1.6) : camera.position;
+      const tgt = this.crowd ? this.obj.position.clone().add(new THREE.Vector3(Math.sin(this.yaw + Math.sin(t * .2 + this.phase) * .8), 1.55, Math.cos(this.yaw + Math.sin(t * .2 + this.phase) * .8))) : this.lookAt ? this.lookAt.obj.position.clone().setY(1.6) : camera.position;
       this.head && 0;
       const hp = (b.head || this.obj).getWorldPosition(_a);
       let ly = Math.atan2(tgt.x - hp.x, tgt.z - hp.z) - this.yaw; ly = Math.atan2(Math.sin(ly), Math.cos(ly));
@@ -670,7 +699,21 @@ class Traveler {
 }
 const QUEUE = [[0, -2.8], [.9, -2.85], [1.4, -3.75], [-.2, -3.75]];
 function spotFor(i, j, n) { const [x, z] = QUEUE[Math.min(i, QUEUE.length - 1)]; return [x + (j - (n - 1) / 2) * .6, z - j * .05]; }
-await Promise.all(Object.values(MEMBERS).map(m => new Promise(res => loader.load(m.model || `models/${m.id}.glb`, g => { chars[m.id] = new Traveler(m, g); res(); }, undefined, e => { console.error("model", m.id, e); res(); }))));
+const gltfs = {};
+await Promise.all(Object.values(MEMBERS).map(m => new Promise(res => loader.load(m.model || `models/${m.id}.glb`, g => { gltfs[m.id] = g; chars[m.id] = new Traveler(m, g); res(); }, undefined, e => { console.error("model", m.id, e); res(); }))));
+const crowd = [];
+{
+  const src = Object.values(gltfs); const tints = [0xffffff, 0xf3e7da, 0xe4ecf7, 0xfff2e2, 0xe9e9e9, 0xf6efe6, 0xdfe7ee, 0xffffff, 0xeee4d8];
+  const spots = [[.3, -3.7], [-.4, -4.0], [1.1, -4.6], [-.9, -4.7], [.4, -5.4], [1.7, -5.6], [-2.5, -1.45], [2.5, -1.45], [-1.6, -6.2]];
+  spots.forEach(([x, z], i) => {
+    if (!src.length) return;
+    const g = src[i % src.length], sc = SkeletonUtils.clone(g.scene);
+    sc.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color = new THREE.Color(tints[i % tints.length]); } });
+    const c = new Traveler({ id: "crowd" + i, name: "", age: 30, height: 1.62 + (i % 4) * .06 }, { scene: sc });
+    c.crowd = true; c.obj.position.set(x, 0, z); c.yawWant = c.yaw = Math.atan2(0 - x, .42 - z) + (Math.random() - .5) * .6; c.phase = i * 1.7;
+    crowd.push(c);
+  });
+}
 ENCOUNTERS.forEach((e, i) => e.members.forEach((m, j) => { const [x, z] = spotFor(i, j, e.members.length); const c = chars[m.id]; if (!c) return; c.obj.position.set(x, 0, z); c.faceBooth(); c.yaw = c.yawWant; }));
 
 /* ================= tween / loop ================= */
@@ -697,6 +740,7 @@ function loop(now) {
     d.group.position.lerpVectors(d.home.pos, ip, e); d.group.quaternion.slerpQuaternions(d.home.quat, tmpQ, e);
   }
   const spk = voice?.speaker?.() || null;
+  for (const c of crowd) c.update(dt, now);
   for (const c of Object.values(chars)) {
     c.vol = voice && group.includes(c) ? voice.volume(c.m.id) : 0;
     // listeners look at whoever is speaking; during "processing" the duo glance at each other
@@ -713,6 +757,7 @@ function loop(now) {
   camera.fov += (fovWant - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
   if (enc && !decided && encStart) { const t = Math.floor((performance.now() - encStart) / 1000); $("timerTxt").textContent = String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
   suspicion = Math.max(0, suspicion - dt * .6); $("susFill").style.width = suspicion + "%"; $("susTxt").textContent = suspicion > 66 ? "HIGH" : suspicion > 33 ? "ELEVATED" : "LOW";
+  updatePrompts(); updateObjective();
   composer.render(dt);
   requestAnimationFrame(loop);
 }
@@ -722,6 +767,27 @@ const TOPICS = [["purpose", "PURPOSE OF VISIT"], ["duration", "DURATION OF STAY"
 const ST_LABEL = { none: "NOT INVESTIGATED", ok: "OBTAINED", clarify: "CLARIFY" };
 let checklist = {}, transcript = [], pendingTopics = new Set();
 function resetChecklist() { checklist = Object.fromEntries(TOPICS.map(([k]) => [k, { state: "none", notes: [] }])); renderChecklist(); }
+const checklistCount = () => TOPICS.filter(([k]) => checklist[k] && checklist[k].state !== "none").length;
+let lastObj = "";
+function updateObjective() {
+  let o = "";
+  if (!enc || decided) o = "";
+  else if (!handedOver) o = "Ask for their passports";
+  else if (checklistCount() < 5) o = `Interview them · ${checklistCount()}/5 topics`;
+  else o = "Make your decision · A / S / D";
+  if (o !== lastObj) { lastObj = o; $("objTxt").textContent = o; $("obj").classList.toggle("on", !!o); if (o) { $("obj").classList.remove("bump"); void $("obj").offsetWidth; $("obj").classList.add("bump"); } renderSuggestions(); }
+}
+const SUGGEST = { purpose: ["What brings you to the U.S.?", "What kind of event is it?"], duration: ["How long are you staying?", "When is your return flight?"], accommodation: ["Where will you be staying?", "Have you met him in person?"], financial: ["Who's paying for this trip?"], companion: ["How do you two know each other?", "How old are you?", "Do your parents know you're here?"] };
+function renderSuggestions() {
+  const box = $("suggest"); box.innerHTML = "";
+  if (!enc || decided) return box.classList.remove("on");
+  let qs = !handedOver ? ["Good evening. Passports, please."] : TOPICS.filter(([k]) => checklist[k].state !== "ok").flatMap(([k]) => SUGGEST[k].slice(0, checklist[k].state === "clarify" ? 2 : 1)).slice(0, 3);
+  if (!qs.length) qs = ["Is there anything else I should know?"];
+  box.innerHTML = `<span class="lbl">TRY ASKING</span>` + qs.map(q => `<button>${q}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.onclick = () => officerSays(b.textContent));
+  box.classList.add("on");
+}
+let combo = 0;
 function renderChecklist(flash) {
   $("checklist").innerHTML = TOPICS.map(([k, n]) => `<div class="ck ${checklist[k].state} ${flash === k ? "flash" : ""}"><span>${n}</span><span class="st">${ST_LABEL[checklist[k].state]}</span></div>`).join("");
 }
@@ -779,10 +845,10 @@ function noteTopic(k, speaker, text) {
   else if (c.state === "none" || (c.state === "clarify" && pendingTopics.has(k) && c.notes.length >= 2)) c.state = "ok";
   c.notes.push(`${speaker}: ${text}`);
   if (prev !== c.state) {
-    keyclick(); renderChecklist(k);
+    keyclick(); renderChecklist(k); renderSuggestions();
     const name = TOPICS.find(t => t[0] === k)[1];
-    if (c.state === "ok") { gainXP(5, name + " CONFIRMED"); suspicion = Math.max(0, suspicion - 8); }
-    if (c.state === "clarify") { gainXP(3, "INCONSISTENCY FLAGGED", true); suspicion = Math.min(100, suspicion + 28); }
+    if (c.state === "ok") { combo++; gainXP(5 + (combo > 1 ? combo * 2 : 0), name + " CONFIRMED" + (combo > 1 ? `  ·  COMBO ×${combo}` : "")); suspicion = Math.max(0, suspicion - 8); }
+    if (c.state === "clarify") { combo = 0; gainXP(3, "INCONSISTENCY FLAGGED", true); suspicion = Math.min(100, suspicion + 28); }
   }
 }
 function analyzeAnswer(speakerName, text, meta) {
@@ -800,7 +866,27 @@ function pick(e) {
   const objs = []; scene.traverse(o => { if (o.isMesh && (o.userData.doc?.onDesk || o.userData.action)) objs.push(o); });
   return ray.intersectObjects(objs, false)[0];
 }
-addEventListener("pointermove", e => { if (e.target.id === "gl") $("gl").style.cursor = pick(e) ? "pointer" : "default"; });
+addEventListener("pointermove", e => {
+  if (e.target.id !== "gl") return;
+  const h = pick(e); $("gl").style.cursor = h ? "pointer" : "default";
+  let root = h?.object; while (root && root.parent && root.parent !== scene) root = root.parent;
+  outline.selectedObjects = root ? [root] : [];
+});
+// floating prompts anchored to 3D objects
+const PROMPTS = [
+  { el: null, obj: () => passports.find(p => p.onDesk && p.want === 0)?.group, text: "🖱 INSPECT PASSPORT", show: () => !decided && passports.some(p => p.onDesk) && !docs.some(d => d.want > 0) },
+  { el: null, obj: () => STAMPS.secondary, text: "A · S · D — STAMP", show: () => !decided && passports.length && passports.every(p => p.onDesk) && checklistCount() >= 3 },
+  { el: null, obj: () => nextBtn, text: "N — NEXT TRAVELER", show: () => decided && !busy && !enc?.__ending },
+];
+PROMPTS.forEach(p => { p.el = document.createElement("div"); p.el.className = "wprompt hud"; p.el.textContent = p.text; document.body.append(p.el); });
+function updatePrompts() {
+  for (const p of PROMPTS) {
+    const o = p.obj(); const on = o && p.show();
+    p.el.classList.toggle("on", !!on); if (!on) continue;
+    o.getWorldPosition(tmpV); tmpV.y += .12; tmpV.project(camera);
+    p.el.style.left = ((tmpV.x + 1) / 2 * VIEW_W()) + "px"; p.el.style.top = ((1 - tmpV.y) / 2 * innerHeight) + "px";
+  }
+}
 $("gl").addEventListener("click", e => {
   const h = pick(e);
   if (!h) { docs.forEach(d => d.want = 0); return; }
@@ -834,6 +920,7 @@ addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) pttStart(); }
   if (e.key === "n" || e.key === "N") next();
+  const k = e.key.toLowerCase(); if (k === "a") openDecision("admit"); if (k === "s") openDecision("secondary"); if (k === "d") openDecision("deny");
   if (e.key === "Escape") docs.forEach(d => d.want = 0);
 });
 addEventListener("keyup", e => { if (e.code === "Space" && e.target.tagName !== "INPUT") pttStop(); });

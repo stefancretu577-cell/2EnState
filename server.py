@@ -6,6 +6,9 @@
 Run:  ELEVENLABS_API_KEY=sk_... python3 server.py   (or put the key in .env)
 """
 import json, os, sys, urllib.request, urllib.error, urllib.parse
+import ssl
+# python.org builds on macOS ship without CA certs: fall back to the system bundle
+SSL_CTX = ssl.create_default_context(cafile="/etc/ssl/cert.pem") if os.path.exists("/etc/ssl/cert.pem") else ssl.create_default_context()
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -29,7 +32,7 @@ def el(method, path, body=None):
         data=json.dumps(body).encode() if body is not None else None,
         headers={"xi-api-key": KEY, "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as r:
             return json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"ElevenLabs {e.code} on {path}: {e.read().decode()[:600]}")
