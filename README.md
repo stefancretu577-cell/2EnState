@@ -1,5 +1,8 @@
 # VOICE BORDER — voice-driven immigration interview (ElevenLabs hackathon)
 
+## [▶ PLAY NOW — stefancretu577-cell.github.io/voice-border](https://stefancretu577-cell.github.io/voice-border/)
+
+
 First-person 3D CBP primary-inspection booth at SFO. You **talk** to travelers (open mic, ElevenLabs voices), take and
 inspect their passports, cover the 5-topic interview checklist, then **ADMIT / SECONDARY / DENY** with wooden stamps.
 
