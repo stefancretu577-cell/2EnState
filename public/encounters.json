@@ -160,6 +160,24 @@
         ]
       },
       {
+        "re": "how long|duration|days|weeks|return|go back|leave|ticket|when.*(back|leav)",
+        "topic": "duration",
+        "lines": [
+          [
+            [
+              "rares",
+              "Two weeks. Our return flight is booked, back to Bucharest."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "Two weeks. We have to be back for school, actually."
+            ]
+          ]
+        ]
+      },
+      {
         "re": "r[aă]zvan|who is (he|this)|trust|met him|know him|know this|how do you know|meet (him|her)|in person",
         "topic": "accommodation",
         "lines": [
@@ -192,7 +210,7 @@
         ]
       },
       {
-        "re": "where.*(stay|sleep|living)|accommodation|hotel|address|staying",
+        "re": "where.*(stay|sleep|living)|accommodation|hotel|address|staying (with|at)|stay with",
         "topic": "accommodation",
         "lines": [
           [
@@ -276,25 +294,7 @@
         ]
       },
       {
-        "re": "how long|duration|days|weeks|return|go back|leave|ticket|when.*(back|leav)",
-        "topic": "duration",
-        "lines": [
-          [
-            [
-              "rares",
-              "Two weeks. Our return flight is booked, back to Bucharest."
-            ]
-          ],
-          [
-            [
-              "stefan",
-              "Two weeks. We have to be back for school, actually."
-            ]
-          ]
-        ]
-      },
-      {
-        "re": "together|travel(l)?ing with|relationship|who is (he|this) to you|friends?|brothers?|how do you know each other|companion",
+        "re": "together|travel(l)?ing with|relationship|who is (he|this) to you|friends?|brothers?|how do you know each other|companion|know each other|how do you .*know|who is he to you|who are you (travel|with)",
         "topic": "companion",
         "lines": [
           [
@@ -584,7 +584,7 @@
         ]
       },
       {
-        "re": "where.*stay|accommodation|address|hotel|staying",
+        "re": "where.*stay|accommodation|address|hotel|staying (with|at)|stay with",
         "topic": "accommodation",
         "lines": [
           [
@@ -608,7 +608,7 @@
         ]
       },
       {
-        "re": "together|travel(l)?ing with|alone|companion|anyone with",
+        "re": "together|travel(l)?ing with|alone|companion|anyone with|know each other|how do you .*know|who is he to you|who are you (travel|with)",
         "topic": "companion",
         "lines": [
           [
@@ -788,7 +788,7 @@
         ]
       },
       {
-        "re": "where.*stay|accommodation|address|hotel|staying",
+        "re": "where.*stay|accommodation|address|hotel|staying (with|at)|stay with",
         "topic": "accommodation",
         "lines": [
           [
@@ -812,7 +812,7 @@
         ]
       },
       {
-        "re": "together|travel(l)?ing with|alone|companion",
+        "re": "together|travel(l)?ing with|alone|companion|know each other|how do you .*know|who is he to you|who are you (travel|with)",
         "topic": "companion",
         "lines": [
           [

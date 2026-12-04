@@ -26,12 +26,12 @@ export async function createVoice(enc, { onLine, onMode, onTopic = () => {} }) {
       current = m.id; onLine(text, "ai", m.id, { topic: topic || null }); onMode("speaking", m.id);
       let fin = false;
       const done = () => { if (fin) return; fin = true; if (g === gen) current = null; res(); };
-      const fallbackMs = 500 + text.length * 60 / (m.rate || 1);
+      const fallbackMs = 400 + text.length * 72 / (m.rate || 1); // ≈ real speaking speed
       if (synth) {
         const u = new SpeechSynthesisUtterance(text);
         u.voice = pickVoice(m); u.rate = m.rate || 1; u.pitch = m.pitch || 1;
         u.onend = done; u.onerror = done; synth.speak(u);
-        setTimeout(done, fallbackMs + 5000);
+        setTimeout(done, fallbackMs + 1500); // Chrome sometimes never fires onend on long utterances
       } else setTimeout(done, fallbackMs);
     });
   }

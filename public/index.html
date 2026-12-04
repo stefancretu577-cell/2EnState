@@ -87,7 +87,7 @@ button:disabled,input:disabled{opacity:.35;cursor:default!important}
 #objTxt{font-family:Rajdhani,sans-serif;font-weight:700;font-size:20px;letter-spacing:1px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.7);border-left:3px solid #ffd166;padding-left:10px;margin-top:4px}
 #obj.bump #objTxt{animation:objIn .6s cubic-bezier(.2,1.3,.3,1)}
 @keyframes objIn{from{opacity:0;transform:translateX(-16px)}}
-#suggest{left:calc(50% - 170px);transform:translateX(-50%);bottom:96px;display:flex;gap:8px;align-items:center;opacity:0;transition:opacity .4s;pointer-events:auto}
+#suggest{left:calc(50% - 170px);transform:translateX(-50%);bottom:128px;display:flex;gap:8px;align-items:center;opacity:0;transition:opacity .4s;pointer-events:auto}
 #suggest.on{opacity:1}
 #suggest .lbl{font-family:Rajdhani,sans-serif;font-weight:700;font-size:11px;letter-spacing:3px;color:#7fa6d8}
 #suggest button{font-family:Inter,sans-serif;font-size:13px;color:#e2e8f0;background:rgba(8,14,26,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 14px;cursor:pointer;transition:all .15s}
@@ -725,7 +725,9 @@ addEventListener("pointermove", e => { mouse.x = Math.min(1, e.clientX / VIEW_W(
 const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), inspQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
 let voice = null, enc = null, group = [], last = performance.now(), screenState = {};
 
+let fpsNow = 0, fpsAcc = 0, fpsN = 0;
 function loop(now) {
+  fpsAcc += now - last; fpsN++; if (fpsAcc > 1000) { fpsNow = Math.round(fpsN * 1000 / fpsAcc); fpsAcc = 0; fpsN = 0; }
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i], p = Math.min(1, (now - tw.t0) / tw.ms); tw.fn(tw.ease(p)); if (p >= 1) { tweens.splice(i, 1); tw.res(); } }
   const anyInspect = docs.some(d => d.want > 0);
@@ -817,9 +819,9 @@ setInterval(() => { $("clock").textContent = new Date().toTimeString().slice(0, 
 const Q_RX = {
   purpose: /purpose|why (are|did)|reason|what brings|business|touris|hackathon|conference|plans?\b|what.*(do|doing) here|visit/i,
   duration: /how long|days|weeks|month|return|ticket|leave|when.*(back|go home)/i,
-  accommodation: /where.*(stay|sleep|live)|staying|hotel|address|accommodation|r[aă]zvan|host/i,
+  accommodation: /where.*(stay|sleep|live)|staying (with|at)|hotel|address|accommodation|r[aă]zvan|host|met him/i,
   financial: /pay|paid|money|fund|afford|cost|savings|salary|cash|sponsor/i,
-  companion: /together|travel(l)?ing with|alone|relationship|friends?|co-?founder|how old|age|parents?|who.*with you/i,
+  companion: /together|travel(l)?ing with|alone|relationship|friends?|co-?founder|how old|\bage\b|parents?|who.*with you|know each other/i,
 };
 const A_RX = {
   purpose: /hackathon|conference|meet (people|founders)|consult|to see (her|my)|my mother|startup/i,
@@ -875,7 +877,7 @@ addEventListener("pointermove", e => {
 // floating prompts anchored to 3D objects
 const PROMPTS = [
   { el: null, obj: () => passports.find(p => p.onDesk && p.want === 0)?.group, text: "🖱 INSPECT PASSPORT", show: () => !decided && passports.some(p => p.onDesk) && !docs.some(d => d.want > 0) },
-  { el: null, obj: () => STAMPS.secondary, text: "A · S · D — STAMP", show: () => !decided && passports.length && passports.every(p => p.onDesk) && checklistCount() >= 3 },
+  { el: null, obj: () => STAMPS.secondary, text: "A · S · D — STAMP", show: () => !decided && passports.length && passports.every(p => p.onDesk) && checklistCount() >= 3 && !docs.some(d => d.want > 0) },
   { el: null, obj: () => nextBtn, text: "N — NEXT TRAVELER", show: () => decided && !busy && !enc?.__ending },
 ];
 PROMPTS.forEach(p => { p.el = document.createElement("div"); p.el.className = "wprompt hud"; p.el.textContent = p.text; document.body.append(p.el); });
@@ -919,9 +921,9 @@ function pttStop() { if (!recording) return; recording = false; $("pttBtn").clas
 addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) pttStart(); }
-  if (e.key === "n" || e.key === "N") next();
+  if (e.key === "n" || e.key === "N") { if ($("ending").style.display === "flex") $("endGo")?.click(); else if ($("decide").style.display !== "flex") next(); }
   const k = e.key.toLowerCase(); if (k === "a") openDecision("admit"); if (k === "s") openDecision("secondary"); if (k === "d") openDecision("deny");
-  if (e.key === "Escape") docs.forEach(d => d.want = 0);
+  if (e.key === "Escape") { docs.forEach(d => d.want = 0); if ($("decide").style.display === "flex") $("dBack").click(); }
 });
 addEventListener("keyup", e => { if (e.code === "Space" && e.target.tagName !== "INPUT") pttStop(); });
 $("pttBtn").addEventListener("pointerdown", pttStart); $("pttBtn").addEventListener("pointerup", pttStop); $("pttBtn").addEventListener("pointerleave", pttStop);
@@ -1174,7 +1176,10 @@ $("startBtn").onclick = async () => {
   setTimeout(() => $("hint").style.opacity = 0, 16000);
   setMic("off", "Booth open"); await wait(900); next();
 };
-window.__game = { next, decide, officerSays, openDecision, get state() { return { idx, decided, busy, handedOver, score, checklist }; } };
+window.__game = { next, decide, officerSays, openDecision,
+  get state() { return { idx, decided, busy, handedOver, score, xp, docsOnDesk: passports.length > 0 && passports.every(p => p.onDesk), voiceReady: !!voice, checklist: Object.fromEntries(Object.entries(checklist).map(([k, v]) => [k, v.state])) }; },
+  screenOf(i = 0) { const p = passports[i]; if (!p) return null; p.group.getWorldPosition(tmpV); tmpV.project(camera); return { x: (tmpV.x + 1) / 2 * VIEW_W(), y: (1 - tmpV.y) / 2 * innerHeight }; },
+  fps: () => fpsNow };
 </script>
 </body>
 </html>
