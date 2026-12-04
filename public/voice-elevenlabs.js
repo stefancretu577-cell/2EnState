@@ -1,4 +1,4 @@
-// ElevenLabs Conversational AI — SAME interface as voice-scripted.js.
+// ElevenLabs Conversational AI voice engine (send, context, volume(id), speaker(), end).
 // One agent per encounter (created by server.py from encounters.json). For two travelers the agent
 // uses ElevenLabs multi-voice: it wraps each character's words in <Rares>…</Rares> / <Stefan>…</Stefan>.
 import { Conversation } from "https://esm.sh/@elevenlabs/client";
@@ -15,7 +15,9 @@ export async function createVoice(enc, { onLine, onMode, onTopic = () => {} }) {
     if (!r.signedUrl) throw new Error(r.error || "no signed url");
     session = { signedUrl: r.signedUrl };
   } else {
-    const s = await fetch(`/api/session?encounter=${enc.id}`).then(r => r.json());
+    // Local python server → /api/session. Static hosting (GitHub Pages, no server) → build the same overrides in the browser.
+    const s = await fetch(`/api/session?encounter=${enc.id}`).then(r => r.json()).catch(() => null)
+      ?? (await import("./agent-config.js")).buildSession(enc);
     if (!s.agentId) throw new Error(s.error || "no agent");
     session = {
       agentId: s.agentId,

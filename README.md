@@ -6,7 +6,12 @@ inspect their passports, cover the 5-topic interview checklist, then **ADMIT / S
 First encounter: **Rareș (18) & Ștefan (16)** — Romanian high-school-hackathon co-founders, staying with Răzvan
 (met online, never in person), trip paid by family. (Anya & Viktor are written but `enabled:false` until their 3D models exist.)
 
-## Run
+## ▶ Play in the browser
+**https://stefancretu577-cell.github.io/voice-border/** — open in Chrome, allow the microphone, and talk.
+(Static build on GitHub Pages: the browser configures the shared ElevenLabs agent itself, no server needed.
+Deployed automatically by `.github/workflows/pages.yml` on every push to `main`.)
+
+## Run locally
 ```bash
 python3 server.py                 # http://localhost:8787 — open in Chrome
 ```
