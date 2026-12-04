@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VOICE BORDER — Primary Inspection</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--navy:#0f1a2b;--navy2:#16243a;--line:rgba(160,180,210,.18);--txt:#d8dee8;--dim:#8a96a8;--ok:#4caf6a;--warn:#e0a83a;--bad:#d0473f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Helvetica Neue",Arial,sans-serif;color:var(--txt)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;z-index:5}
+#top{top:0;left:0;right:340px;display:flex;justify-content:space-between;padding:12px 18px;font-size:12px;letter-spacing:2px;text-transform:uppercase;background:linear-gradient(rgba(0,0,0,.6),transparent);pointer-events:none}
+#top b{color:#e8c46a}
+/* ---- officer terminal (right) ---- */
+#term{top:0;right:0;bottom:0;width:340px;background:linear-gradient(var(--navy),#0b1320);border-left:1px solid #000;box-shadow:-8px 0 30px rgba(0,0,0,.5);display:flex;flex-direction:column;font-size:13px}
+#term h2{margin:0;padding:12px 16px;font-size:11px;letter-spacing:3px;color:var(--dim);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.sec{padding:10px 16px;border-bottom:1px solid var(--line)}
+.sec .lbl{font-size:10px;letter-spacing:2px;color:var(--dim);margin-bottom:8px}
+#mic{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:1px}
+#micDot{width:12px;height:12px;border-radius:50%;background:#556}
+#mic.recording #micDot{background:var(--bad);box-shadow:0 0 12px var(--bad);animation:pulse 1s infinite}
+#mic.processing #micDot,#mic.waiting #micDot{background:var(--warn);animation:pulse .6s infinite}
+#mic.speaking #micDot{background:#6aa8ff;box-shadow:0 0 10px #6aa8ff}
+#mic.open #micDot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+@keyframes pulse{50%{opacity:.35}}
+#pttBtn{margin-top:8px;width:100%;padding:9px;background:var(--navy2);color:var(--txt);border:1px solid var(--line);border-radius:4px;font-size:12px;letter-spacing:2px;cursor:pointer;user-select:none}
+#pttBtn:active,#pttBtn.on{background:#3a1416;border-color:var(--bad)}
+#speakers{display:flex;gap:6px;margin-top:8px}
+.spk{flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:4px;font-size:11px;letter-spacing:1px;color:var(--dim);text-align:center;transition:.2s}
+.spk.on{border-color:#6aa8ff;color:#fff;background:rgba(106,168,255,.15)}
+.ck{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12px;letter-spacing:1px}
+.ck .st{font-size:10px;letter-spacing:1px;padding:2px 6px;border-radius:3px;border:1px solid var(--line);color:var(--dim)}
+.ck.ok .st{color:var(--ok);border-color:var(--ok)}
+.ck.clarify .st{color:var(--warn);border-color:var(--warn)}
+.ck.flash{animation:flash .8s}
+@keyframes flash{30%{background:rgba(255,255,255,.08)}}
+#transcript{flex:1;overflow:auto;padding:10px 16px;font-size:12.5px;line-height:1.45}
+.tl{margin-bottom:9px}
+.tl .w{font-size:10px;letter-spacing:2px;color:var(--dim)}
+.tl.me .w{color:#9fe0b0}
+.tl.sys{color:var(--dim);font-style:italic;font-size:11px}
+#typed{padding:8px 16px;border-top:1px solid var(--line)}
+#typed input{width:100%;background:var(--navy2);color:var(--txt);border:1px solid var(--line);border-radius:4px;padding:7px 9px;font-size:12px}
+#decisions{display:flex;gap:6px;padding:10px 16px 14px}
+#decisions button{flex:1;padding:10px 4px;font-size:10.5px;letter-spacing:1.5px;font-weight:700;border-radius:4px;cursor:pointer;border:1px solid;background:transparent}
+#decisions .a{color:var(--ok);border-color:var(--ok)}#decisions .s{color:var(--warn);border-color:var(--warn)}#decisions .d{color:var(--bad);border-color:var(--bad)}
+#decisions button:hover{background:rgba(255,255,255,.06)}
+button:disabled,input:disabled{opacity:.35;cursor:default!important}
+/* ---- caption ---- */
+#caption{left:calc(50% - 170px);bottom:34px;transform:translateX(-50%);max-width:min(760px,60%);text-align:center;pointer-events:none}
+#caption .c{display:inline-block;background:rgba(0,0,0,.72);padding:8px 16px;border-radius:4px;font-size:18px;line-height:1.35;animation:fade .25s}
+#caption .who{color:#e8c46a;font-weight:700;margin-right:6px;letter-spacing:1px}
+#caption .me{color:#9fe0b0}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}}
+#hint{top:40px;left:18px;font-size:11.5px;line-height:1.6;background:rgba(0,0,0,.5);padding:6px 10px;border-radius:4px;pointer-events:none;transition:opacity 1s}
+#toast{top:76px;left:calc(50% - 170px);transform:translateX(-50%);background:#7a1f1b;padding:9px 16px;border-radius:4px;font-size:14px;display:none;pointer-events:none}
+/* ---- modals ---- */
+.modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(3,6,12,.72);backdrop-filter:blur(2px)}
+.modal .card{width:min(620px,92%);background:var(--navy);border:1px solid var(--line);border-top:4px solid #2c5aa0;border-radius:4px;padding:24px 28px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.modal h3{margin:0 0 4px;letter-spacing:3px;font-size:16px}
+.modal .sub{color:var(--dim);font-size:11px;letter-spacing:2px;margin-bottom:14px}
+.sumrow{display:grid;grid-template-columns:150px 90px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.sumrow .n{color:var(--dim);font-size:12px}
+.btns{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+.btns button{padding:10px 18px;border-radius:4px;letter-spacing:2px;font-size:12px;cursor:pointer;border:1px solid var(--line);background:var(--navy2);color:var(--txt)}
+.btns .go{background:#2c5aa0;border-color:#2c5aa0}
+#ending{background:rgba(0,0,0,0);transition:background 1.2s}
+#ending.show{background:rgba(0,0,0,.88)}
+#ending .card{border-top-width:6px;text-align:left;opacity:0;transform:translateY(10px);transition:all .8s .6s}
+#ending.show .card{opacity:1;transform:none}
+#ending h1{margin:0;font-size:34px;letter-spacing:5px}
+#overlay{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at center,rgba(10,14,22,.75),rgba(0,0,0,.96));display:flex;align-items:center;justify-content:center}
+#overlay .card{max-width:640px;padding:34px 40px;background:#0f1a2b;border:1px solid var(--line);border-top:6px solid #2c5aa0;border-radius:4px}
+#overlay h1{margin:0 0 4px;font-size:40px;letter-spacing:8px}
+#overlay p{line-height:1.6;color:#c4ccd8}
+#overlay button{background:#2c5aa0;color:#fff;border:0;padding:12px 28px;font-size:14px;letter-spacing:3px;border-radius:4px;cursor:pointer}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="top" class="hud"><div>SFO · International Arrivals · Primary Inspection · Booth 07</div><div>23.11.2026 · Encounter <b id="num">0</b>/<span id="total">0</span> · Score <b id="score">0</b> · <span id="modeTag"></span></div></div>
+<div id="hint" class="hud">🖱 Move the mouse to look around · <b>Hold SPACE</b> and speak to the travelers<br>Click passports/papers to hold them up · Click a line to point at it · Click a stamp or a terminal button to decide · <b>N</b> / red desk button = next</div>
+<div id="caption" class="hud"></div>
+<div id="toast" class="hud"></div>
+
+<aside id="term" class="hud">
+  <h2><span>CBP · PRIMARY INSPECTION</span><span id="clock">--:--</span></h2>
+  <div class="sec">
+    <div id="mic"><span id="micDot"></span><span id="micText">Booth closed</span></div>
+    <button id="pttBtn">HOLD SPACE / CLICK TO TALK</button>
+    <div id="speakers"></div>
+  </div>
+  <div class="sec"><div class="lbl">INTERVIEW CHECKLIST</div><div id="checklist"></div></div>
+  <div class="sec" style="padding-bottom:4px"><div class="lbl">TRANSCRIPT</div></div>
+  <div id="transcript"></div>
+  <div id="typed"><input id="typedIn" placeholder="No mic? Type to the travelers + Enter"></div>
+  <div id="decisions"><button class="a" data-c="admit">ADMIT</button><button class="s" data-c="secondary">SECONDARY</button><button class="d" data-c="deny">DENY</button></div>
+</aside>
+
+<div id="decide" class="modal"><div class="card">
+  <h3 id="dTitle">CONFIRM DECISION</h3><div class="sub" id="dSub"></div>
+  <div id="dSummary"></div>
+  <div class="btns"><button id="dBack">BACK TO INTERVIEW</button><button class="go" id="dGo">CONFIRM &amp; STAMP</button></div>
+</div></div>
+<div id="ending" class="modal"><div class="card" id="endCard"></div></div>
+
+<div id="overlay"><div class="card">
+  <h1>VOICE BORDER</h1>
+  <div style="letter-spacing:3px;font-size:11px;color:#8a96a8;margin-bottom:18px">U.S. CUSTOMS &amp; BORDER PROTECTION · SFO · NIGHT SHIFT</div>
+  <p>You are a CBP officer at primary inspection. Travelers will step up to your booth.</p>
+  <p><b>Talk to them.</b> Hold <b>SPACE</b> and speak naturally — ask anything, follow up, challenge them. Cover the five checklist topics, then decide: <b style="color:#4caf6a">ADMIT</b>, <b style="color:#e0a83a">SECONDARY</b> or <b style="color:#d0473f">DENY</b>.</p>
+  <p id="introMode" style="font-size:12.5px;color:#8a96a8"></p>
+  <button id="startBtn" disabled>START SHIFT</button><span id="loading" style="margin-left:12px;font-size:12px;color:#8a96a8">Loading booth…</span>
+</div></div>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const ENCOUNTERS = await (await fetch("encounters.json")).json();
+const TODAY = "23.11.2026";
+const MEMBERS = Object.fromEntries(ENCOUNTERS.flatMap(e => e.members.map(m => [m.id, m])));
+$("total").textContent = ENCOUNTERS.length;
+
+/* ================= voice engine (ElevenLabs swap-in) ================= */
+const forced = new URLSearchParams(location.search).get("voice");
+const cfg = await fetch("/api/config").then(r => r.json()).catch(() => ({}));
+const ENGINE = forced || (cfg.elevenlabs ? "elevenlabs" : "scripted");
+const { createVoice } = await import(ENGINE === "elevenlabs" ? "./voice-elevenlabs.js" : "./voice-scripted.js");
+$("modeTag").textContent = ENGINE === "elevenlabs" ? "🎙 ElevenLabs live" : "scripted voice";
+$("introMode").textContent = ENGINE === "elevenlabs" ? "Travelers are live ElevenLabs voice agents with open-mic conversation." : "Prototype voice mode: your speech is transcribed by the browser (Chrome) and travelers answer with placeholder voices. ElevenLabs agents plug in via voice-elevenlabs.js.";
+
+/* ================= renderer / scene ================= */
+const renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .85;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b1f25);
+scene.fog = new THREE.Fog(0x1b1f25, 8, 22);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.4;
+const camera = new THREE.PerspectiveCamera(62, 1, 0.02, 60);
+camera.position.set(0, 1.27, 0.42); camera.rotation.order = "YXZ";
+const VIEW_W = () => innerWidth - 340;
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = VIEW_W() / innerHeight; camera.updateProjectionMatrix(); renderer.setViewport(0, 0, VIEW_W(), innerHeight); }
+resize(); addEventListener("resize", resize);
+
+const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .7, metalness: 0, ...o });
+function box(w, h, d, mat, x, y, z, parent = scene, shadow = true) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; }
+function cyl(rt, rb, h, mat, x, y, z, parent = scene, seg = 24) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+function canvasTex(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.canvas = c; return t; }
+function plane(w, h, mat, x, y, z, ry = 0, parent = scene) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m; }
+function star(g, cx, cy, r, col) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+
+/* ---------- arrivals hall ---------- */
+const floorTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = "#8d9196"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? "#878b90" : "#92969b"; g.fillRect(i * 256 + 2, j * 256 + 2, 252, 252); }
+  for (let k = 0; k < 2200; k++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .07})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+});
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(20, 20);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), M(0xffffff, { map: floorTex, roughness: .22, metalness: .05 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const wallM = M(0x9ea3a9, { roughness: .9 });
+box(40, 4.2, .2, wallM, 0, 2.1, -11); box(.2, 4.2, 40, wallM, -10, 2.1, 0); box(.2, 4.2, 40, wallM, 10, 2.1, 0);
+box(40, .1, 40, M(0x6b6f75, { roughness: .95 }), 0, 4.2, 0, scene, false);
+for (let x = -7; x <= 7; x += 3.5) for (let z = -10; z <= 3; z += 2.6) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .12), new THREE.MeshBasicMaterial({ color: 0xe9f3ea })); p.rotation.x = Math.PI / 2; p.position.set(x, 4.14, z); scene.add(p); }
+const nightTex = canvasTex(1024, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#070a12"); gr.addColorStop(.62, "#152038"); gr.addColorStop(.63, "#1a1f27"); gr.addColorStop(1, "#22272e");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { g.fillStyle = Math.random() > .5 ? "#ffd27a" : "#7ab8ff"; g.fillRect(Math.random() * w, 165 + Math.random() * 70, 3, 2); }
+  g.fillStyle = "#c9ced6"; g.fillRect(120, 128, 330, 30); g.beginPath(); g.moveTo(120, 128); g.lineTo(90, 100); g.lineTo(150, 128); g.fill(); g.fillRect(250, 154, 90, 10);
+  g.fillStyle = "#2c5aa0"; g.fillRect(140, 136, 280, 5); g.fillStyle = "#ff4040"; g.fillRect(450, 138, 4, 4);
+  for (let i = 0; i < 40; i++) { g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(Math.random() * w, Math.random() * 120, 1, 1); }
+});
+plane(18, 2.6, new THREE.MeshBasicMaterial({ map: nightTex }), 0, 2.2, -10.88);
+for (let x = -9; x <= 9; x += 1.8) box(.08, 2.7, .08, M(0x50555c, { metalness: .8, roughness: .3 }), x, 2.2, -10.8);
+// overhead sign — generic, no official seals
+const signTex = canvasTex(1024, 220, (g, w, h) => {
+  g.fillStyle = "#1b3d8f"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#c9a640"; g.beginPath(); g.arc(120, 110, 76, 0, 7); g.fill(); g.fillStyle = "#1b3d8f"; g.beginPath(); g.arc(120, 110, 66, 0, 7); g.fill(); star(g, 120, 112, 50, "#c9a640");
+  g.fillStyle = "#fff"; g.font = "bold 62px Helvetica, Arial"; g.fillText("U.S. Customs and", 235, 92); g.fillText("Border Protection", 235, 162);
+  g.font = "30px Helvetica, Arial"; g.fillStyle = "#c8d4ee"; g.fillText("VISITORS · ALL PASSPORTS", 760, 200);
+});
+const signG = new THREE.Group(); signG.position.set(0, 3.1, -3.6); scene.add(signG);
+plane(4.4, .95, new THREE.MeshBasicMaterial({ map: signTex, color: 0xdddddd }), 0, 0, .031, 0, signG);
+box(4.7, 1.15, .06, M(0xb3b8be, { metalness: .9, roughness: .25 }), 0, 0, 0, signG);
+for (const s of [-1, 1]) { const cap = cyl(.58, .58, .07, M(0xb3b8be, { metalness: .9, roughness: .25 }), s * 2.35, 0, 0, signG, 32); cap.rotation.z = Math.PI / 2; cap.scale.set(1, 1, .12); }
+for (const s of [-1, 1]) cyl(.01, .01, 1, M(0x999999, { metalness: .8 }), s * 1.8, 3.9, -3.6);
+const posterTex = (title, color) => canvasTex(256, 360, (g, w, h) => { g.fillStyle = "#e9e6dd"; g.fillRect(0, 0, w, h); g.fillStyle = color; g.fillRect(0, 0, w, 70); g.fillStyle = "#fff"; g.font = "bold 20px Arial"; g.fillText(title, 12, 44); g.fillStyle = "#666"; for (let i = 0; i < 14; i++) g.fillRect(14, 96 + i * 17, 120 + Math.random() * 100, 7); });
+plane(.8, 1.12, M(0xffffff, { map: posterTex("CURRENCY > $10,000?", "#1b3d8f") }), -4, 1.8, -10.89);
+plane(.8, 1.12, M(0xffffff, { map: posterTex("AGRICULTURE ITEMS", "#7a1f1b") }), 4, 1.8, -10.89);
+// secondary inspection room door (left)
+box(.15, 2.8, 3, wallM, -4.4, 1.4, -1.2);
+plane(1.0, 2.1, M(0x40464e, { roughness: .5, metalness: .3 }), -4.32, 1.05, -1.2, Math.PI / 2);
+plane(1.4, .3, new THREE.MeshBasicMaterial({ map: canvasTex(512, 110, (g, w, h) => { g.fillStyle = "#e0a83a"; g.fillRect(0, 0, w, h); g.fillStyle = "#111"; g.font = "bold 44px Arial"; g.fillText("SECONDARY", 120, 52); g.font = "28px Arial"; g.fillText("INSPECTION · AUTHORIZED ONLY", 40, 94); }) }), -4.31, 2.4, -1.2, Math.PI / 2);
+// queue: stanchions + belts
+const chrome = M(0xc8ccd0, { metalness: 1, roughness: .2 }), beltM = M(0x1b3d8f, { roughness: .55 });
+function post(x, z) { cyl(.025, .025, .95, chrome, x, .475, z); cyl(.16, .17, .03, chrome, x, .015, z); cyl(.035, .035, .04, chrome, x, .96, z); }
+function belt(x1, z1, x2, z2) { const l = Math.hypot(x2 - x1, z2 - z1), b = box(l, .05, .006, beltM, (x1 + x2) / 2, .92, (z1 + z2) / 2); b.rotation.y = -Math.atan2(z2 - z1, x2 - x1); }
+const lane = [[-1.6, -2.4], [1.8, -2.4], [1.8, -3.3], [-1.2, -3.3], [-1.2, -4.2], [2.6, -4.2]];
+for (const [x, z] of lane) post(x, z);
+for (let i = 0; i < lane.length - 1; i++) if (i !== 2) belt(...lane[i], ...lane[i + 1]);
+const lineTex = canvasTex(512, 64, (g, w, h) => { g.fillStyle = "#e3b52a"; g.fillRect(0, 0, w, h); g.fillStyle = "#222"; g.font = "bold 30px Arial"; g.fillText("PLEASE WAIT BEHIND THE LINE", 40, 44); });
+const yline = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .14), M(0xffffff, { map: lineTex })); yline.rotation.x = -Math.PI / 2; yline.position.set(0, .002, -2.0); scene.add(yline);
+
+/* ---------- booths ---------- */
+const panelM = M(0x5f656c, { roughness: .5, metalness: .25 }), frameM = M(0x2e3238, { metalness: .7, roughness: .35 });
+const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdff0f2, transparent: true, opacity: .1, roughness: .02, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false });
+const edgeM = new THREE.MeshStandardMaterial({ color: 0x8fcfc4, transparent: true, opacity: .5, roughness: .1 });
+function glassPane(w, h, x, y, z, ry = 0) { plane(w, h, glassM, x, y, z, ry); box(ry ? .012 : w, .012, ry ? w : .012, edgeM, x, y + h / 2, z, scene, false); }
+function boothShell(cx) {
+  box(1.9, 1.07, .25, panelM, cx, .535, -.72);
+  box(2.0, .035, .4, M(0x9da3aa, { roughness: .3, metalness: .2 }), cx, 1.085, -.72);
+  for (const s of [-1, 1]) { box(.25, 1.07, 1.5, panelM, cx + s * .95, .535, 0); box(.05, 1.05, 1.5, M(0x7c838b, { roughness: .6, metalness: .2 }), cx + s * .95, 1.6, 0); }
+  glassPane(1.86, .98, cx, 1.62, -.64);
+  box(1.9, .025, .04, frameM, cx, 1.115, -.64, scene, false);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(.22, .1, .03), new THREE.MeshBasicMaterial({ color: 0xd03a37 }));
+  lamp.position.set(cx + .75, 2.14, -.64); scene.add(lamp); cyl(.01, .01, .1, frameM, cx + .75, 2.06, -.64);
+  return lamp;
+}
+const myLamp = boothShell(0); boothShell(-2.5); boothShell(2.5);
+for (const cx of [-2.5, 2.5]) { box(.45, .08, .45, M(0x161616), cx, .5, .1); box(.45, .5, .06, M(0x161616), cx, .8, .33); }
+
+/* ---------- officer desk ---------- */
+box(1.7, .04, .95, M(0xb4b8bd, { roughness: .45 }), 0, .78, -.12);
+box(1.7, .3, .08, M(0xa9adb2, { roughness: .45 }), 0, .93, -.57);
+box(1.66, .015, .14, M(0x80868c, { metalness: .5, roughness: .3 }), 0, 1.075, -.52);
+// terminal monitor
+const mon = new THREE.Group(); mon.position.set(.58, .8, -.33); mon.rotation.y = -.55; scene.add(mon);
+box(.16, .012, .12, M(0x1a1a1a), 0, 0, 0, mon); box(.03, .2, .03, M(0x1a1a1a), 0, .1, .02, mon);
+box(.46, .28, .025, M(0x111213, { roughness: .4 }), 0, .32, 0, mon);
+const screenTex = canvasTex(1024, 620, () => {});
+plane(.44, .26, new THREE.MeshBasicMaterial({ map: screenTex }), 0, .32, .0131, 0, mon);
+box(.42, .02, .14, M(0x1c1d20, { roughness: .5 }), .3, .81, .04).rotation.y = -.25;
+box(.06, .02, .1, M(0x1c1d20), .62, .81, .14);
+// desk phone
+const phone = new THREE.Group(); phone.position.set(-.68, .8, -.34); phone.rotation.y = .5; scene.add(phone);
+box(.2, .05, .18, M(0x1b1c1e, { roughness: .4 }), 0, .025, 0, phone); box(.06, .035, .2, M(0x1b1c1e), -.08, .065, 0, phone);
+// passport reader
+const reader = new THREE.Group(); reader.position.set(-.42, .8, -.38); scene.add(reader);
+box(.18, .07, .14, M(0x161719, { roughness: .35 }), 0, .035, 0, reader);
+const readerGlass = new THREE.Mesh(new THREE.PlaneGeometry(.15, .11), new THREE.MeshBasicMaterial({ color: 0x1d2a38 })); readerGlass.rotation.x = -Math.PI / 2; readerGlass.position.y = .0705; reader.add(readerGlass);
+// traveler-facing camera on gooseneck (on the counter ledge)
+const camDev = new THREE.Group(); camDev.position.set(-.55, 1.083, -.52); scene.add(camDev);
+cyl(.03, .035, .015, M(0x1a1a1a), 0, 0, 0, camDev); const neck = cyl(.006, .006, .22, M(0x222), 0, .11, -.02, camDev); neck.rotation.x = -.2;
+const camHead = cyl(.025, .025, .06, M(0x151515, { roughness: .3 }), 0, .23, -.05, camDev); camHead.rotation.x = Math.PI / 2;
+const camLed = new THREE.Mesh(new THREE.SphereGeometry(.005), new THREE.MeshBasicMaterial({ color: 0x33ff66 })); camLed.position.set(.018, .245, -.06); camDev.add(camLed);
+// desk microphone with status LED
+const micG = new THREE.Group(); micG.position.set(.18, .8, -.42); scene.add(micG);
+cyl(.04, .045, .02, M(0x1a1a1a), 0, .01, 0, micG); const mneck = cyl(.005, .005, .2, M(0x2a2a2a, { metalness: .6 }), 0, .11, 0, micG); mneck.rotation.x = .35;
+cyl(.012, .01, .05, M(0x111, { roughness: .3 }), 0, .21, -.04, micG).rotation.x = .9;
+const micLed = new THREE.Mesh(new THREE.SphereGeometry(.007), new THREE.MeshBasicMaterial({ color: 0x334455 })); micLed.position.set(0, .024, .04); micG.add(micLed);
+// NEXT button
+const nextBtn = new THREE.Group(); nextBtn.position.set(-.55, .8, .12); scene.add(nextBtn);
+box(.12, .03, .12, M(0x26282c), 0, .015, 0, nextBtn);
+const nextCap = cyl(.04, .04, .025, M(0xc0231e, { emissive: 0x300000, roughness: .3 }), 0, .04, 0, nextBtn); nextCap.userData.action = "next";
+const nextLbl = new THREE.Mesh(new THREE.PlaneGeometry(.12, .03), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(256, 64, g => { g.fillStyle = "#222"; g.font = "bold 40px Arial"; g.fillText("NEXT", 80, 46); }) }));
+nextLbl.rotation.x = -Math.PI / 2; nextLbl.position.set(0, .002, .085); nextBtn.add(nextLbl);
+
+/* ---------- wooden rubber stamps ---------- */
+const woodTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = "#c08e5b"; g.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(110,65,28,${Math.random() * .25})`; g.lineWidth = Math.random() * 2; g.beginPath(); g.moveTo(0, Math.random() * h); g.bezierCurveTo(80, Math.random() * h, 160, Math.random() * h, w, Math.random() * h); g.stroke(); } });
+const woodM = M(0xffffff, { map: woodTex, roughness: .55 });
+const handleGeo = new THREE.LatheGeometry([[0, 0], [.016, 0], [.013, .02], [.011, .045], [.017, .065], [.026, .085], [.028, .1], [.022, .118], [.01, .126], [0, .128]].map(([x, y]) => new THREE.Vector2(x, y)), 32);
+const INK = { admit: "#23803a", secondary: "#c9861c", deny: "#b3261e" };
+const STAMP_TXT = { admit: "ADMITTED", secondary: "SECONDARY", deny: "DENIED" };
+function makeStamp(choice, x, z) {
+  const ink = INK[choice], s = new THREE.Group(); s.position.set(x, .8, z); s.rotation.y = .08; scene.add(s);
+  const face = M(0xffffff, { map: canvasTex(512, 160, g => { g.drawImage(woodTex.userData.canvas, 0, 0, 512, 160); g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(24, 30, 464, 100); g.fillStyle = ink; g.font = "bold 50px Arial"; g.textAlign = "center"; g.fillText(STAMP_TXT[choice], 256, 100); }), roughness: .55 });
+  box(.1, .035, .045, [woodM, woodM, woodM, woodM, face, woodM], 0, .028, 0, s);
+  box(.1, .006, .045, M(0x2b3a4a, { roughness: .9 }), 0, .007, 0, s);
+  box(.098, .004, .043, M(new THREE.Color(ink).getHex(), { roughness: .8 }), 0, .002, 0, s);
+  const h = new THREE.Mesh(handleGeo, woodM); h.position.y = .045; h.castShadow = true; s.add(h);
+  s.traverse(o => o.userData.action = choice);
+  return s;
+}
+const STAMPS = { admit: makeStamp("admit", .02, -.36), secondary: makeStamp("secondary", .15, -.34), deny: makeStamp("deny", .28, -.32) };
+
+/* ---------- lighting: cool fluorescent ---------- */
+scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a4a4a, .45));
+const key = new THREE.DirectionalLight(0xeef5ff, 1.0); key.position.set(2, 6, 1.5); key.target.position.set(0, 0, -1.2);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 15 }); key.shadow.bias = -.0005; key.shadow.normalBias = .02;
+scene.add(key, key.target);
+const travelerLight = new THREE.SpotLight(0xf4f8ff, 8, 6, .7, .7, 1.3); travelerLight.position.set(0, 3.8, -1.6); travelerLight.target.position.set(0, 1.3, -1.4); scene.add(travelerLight, travelerLight.target);
+const deskLight = new THREE.PointLight(0xfff1dc, 1.6, 2.5, 1.5); deskLight.position.set(0, 2.0, 0); scene.add(deskLight);
+
+/* ================= documents ================= */
+const photos = {}, STILLS = {};
+await Promise.all(ENCOUNTERS.map(e => new Promise(r => { const i = new Image(); i.onload = r; i.onerror = r; i.src = e.media.still; STILLS[e.id] = i; })));
+for (const e of ENCOUNTERS) for (const m of e.members) {
+  const st = STILLS[e.id], c = document.createElement("canvas"); c.width = c.height = 640; const g = c.getContext("2d");
+  g.fillStyle = "#d9dde2"; g.fillRect(0, 0, 640, 640);
+  const [fx, fy, fw, fh] = m.photoCrop, W = st.naturalWidth, H = st.naturalHeight;
+  // passport photo: desaturated a bit, light background region
+  g.filter = "saturate(.85) contrast(1.05)"; g.drawImage(st, fx * W, fy * H, fw * W, fh * H, 165, 55, 310, 390); g.filter = "none";
+  c.naturalWidth = 640; photos[m.id] = c;
+}
+const CODES = { Romania: "ROU", Bulgaria: "BGR", "United Kingdom": "GBR" };
+const LANG3 = { Romania: ["ROMANIA", "ROMANIA", "ROUMANIE"], Bulgaria: ["BULGARIA", "БЪЛГАРИЯ", "BULGARIE"], "United Kingdom": ["UNITED KINGDOM", "", ""] };
+const BIRTHPLACE = { Romania: "BUCURESTI", Bulgaria: "SOFIA", "United Kingdom": "LONDON" };
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const pretty = d => { const [dd, mm, yy] = d.split("."); return `${dd} ${MONTHS[+mm - 1]} ${yy}`; };
+const ymd = d => { const [dd, mm, yy] = d.split("."); return yy.slice(2) + mm + dd; };
+function mrz(doc, m) {
+  const p = doc.fields, [sur, giv] = p.Name.split(", "), c = CODES[p.Nationality] || "XXX";
+  const l1 = ("P<" + c + sur + "<<" + giv).replace(/ /g, "<").padEnd(44, "<");
+  const l2 = (p["Passport No."].padEnd(9, "<") + "4" + c + ymd(p["Date of birth"]) + "7" + (m.gender === "female" ? "F" : "M") + ymd(p.Expires) + "2").padEnd(42, "<") + "06";
+  return [l1, l2];
+}
+function guilloche(g, w, h, col, a = .3) { g.save(); g.strokeStyle = col; g.lineWidth = 1; g.globalAlpha = a; for (let k = 0; k < 26; k++) { g.beginPath(); for (let x = 0; x <= w; x += 5) g.lineTo(x, h * .5 + Math.sin(x / 34 + k * .45) * h * .34 * Math.cos(k * .27)); g.stroke(); } g.restore(); }
+function bioPage(doc, m) {
+  const W = 1024, H = 720, f = doc.fields, rows = [], hl = new Set(), tex = canvasTex(W, H, () => {});
+  const draw = () => {
+    const g = tex.userData.canvas.getContext("2d");
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#f2e4ee"); bg.addColorStop(.5, "#e8edf4"); bg.addColorStop(1, "#f3ebe2");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H); guilloche(g, W, H, "#b48ab0", .25); guilloche(g, W, H * .7, "#8aa6c8", .18);
+    const L = LANG3[f.Nationality] || [f.Nationality.toUpperCase(), "", ""];
+    g.font = "bold 30px Arial"; g.fillStyle = "#333"; g.fillText(L[0], 330, 52); g.fillStyle = "#c45a2a"; g.fillText(L[1], 590, 52); g.fillStyle = "#2a3f8a"; g.fillText(L[2], 800, 52);
+    g.fillStyle = "#444"; g.font = "bold 17px Arial"; g.fillText("TRAVEL DOCUMENT", 40, 92); g.font = "italic 15px Arial"; g.fillText("Passport / Passeport", 40, 112);
+    const lab = (t, x, y) => { g.fillStyle = "#4a4e58"; g.font = "15px Arial"; g.fillText(t, x, y); };
+    rows.length = 0;
+    const val = (t, x, y, k) => { g.font = "bold 27px 'Courier New', monospace"; if (k && hl.has(k)) { g.fillStyle = "rgba(255,214,64,.8)"; g.fillRect(x - 6, y - 26, g.measureText(t).width + 14, 36); } g.fillStyle = "#111"; g.fillText(t, x, y); if (k) rows.push({ k, v: f[k], x0: x - 8, x1: x + 420, y0: y - 30, y1: y + 10 }); };
+    lab("Type/Type", 330, 92); val("P", 330, 120);
+    lab("Code/Code", 450, 92); val(CODES[f.Nationality] || "XXX", 450, 120);
+    lab("Passport No./No. du passeport", 700, 92); val(f["Passport No."], 700, 120, "Passport No.");
+    const [sur, giv] = f.Name.split(", ");
+    lab("1. Surname/Nom", 330, 160); val(sur, 330, 190, "Name");
+    lab("2. Given names/Prénoms", 330, 225); val(giv, 330, 255);
+    lab("3. Nationality/Nationalité", 330, 290); val(f.Nationality.toUpperCase(), 330, 320, "Nationality");
+    lab("4. Date of birth/Date de naissance", 330, 355); val(pretty(f["Date of birth"]), 330, 385, "Date of birth");
+    lab("5. Sex/Sexe", 330, 420); val(m.gender === "female" ? "F" : "M", 330, 450);
+    lab("6. Place of birth/Lieu de naissance", 470, 420); val(BIRTHPLACE[f.Nationality] || "-", 470, 450);
+    const e = f.Expires.split("."); lab("7. Date of issue", 330, 485); val(pretty(`${e[0]}.${e[1]}.${+e[2] - 7}`), 330, 515);
+    lab("8. Date of expiry/Date d'expiration", 330, 550); val(pretty(f.Expires), 330, 580, "Expires");
+    lab("9. Authority/Autorité", 720, 485); val("D.G.P.", 720, 515);
+    lab("10. Holder's signature", 720, 550);
+    g.fillStyle = "#1a2a6a"; g.font = "italic 34px 'Snell Roundhand', 'Brush Script MT', cursive"; g.fillText(giv.charAt(0) + giv.slice(1).toLowerCase() + " " + sur.charAt(0) + sur.slice(1).toLowerCase(), 720, 592);
+    g.fillStyle = "#cdd2d8"; g.fillRect(40, 140, 250, 320);
+    if (photos[m.id]?.naturalWidth) { g.drawImage(photos[m.id], 165, 55, 310, 390, 40, 140, 250, 320); g.save(); g.globalAlpha = .18; g.filter = "grayscale(1)"; g.drawImage(photos[m.id], 165, 55, 310, 390, 860, 200, 110, 140); g.restore(); }
+    const hg = g.createRadialGradient(150, 480, 5, 150, 480, 60); hg.addColorStop(0, "rgba(255,230,150,.7)"); hg.addColorStop(.5, "rgba(150,220,255,.35)"); hg.addColorStop(1, "rgba(255,150,220,0)"); g.fillStyle = hg; g.fillRect(90, 420, 120, 120);
+    g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(0, 616, W, 104);
+    g.fillStyle = "#111"; g.font = "bold 31px 'OCR B', 'Courier New', monospace"; const [l1, l2] = mrz(doc, m); g.fillText(l1, 26, 660); g.fillText(l2, 26, 702);
+    tex.needsUpdate = true;
+  };
+  draw();
+  return { tex, W, H, hit(u, v) { const x = u * W, y = (1 - v) * H; return rows.find(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1); }, toggle(k) { hl.has(k) ? hl.delete(k) : hl.add(k); draw(); } };
+}
+function visaPage(m) {
+  const W = 1024, H = 720; let stamp = null; const tex = canvasTex(W, H, () => {});
+  const draw = () => {
+    const g = tex.userData.canvas.getContext("2d");
+    g.fillStyle = "#f0ede4"; g.fillRect(0, 0, W, H); guilloche(g, W, H, "#9ab8a0", .22);
+    g.fillStyle = "#6a7a6a"; g.font = "bold 22px Arial"; g.fillText("VISAS · VISAS · VISAS", 40, 46); g.fillText("14", W - 70, 46);
+    const old = m.age < 25 ? [] : [["LHR · DEPARTED", "#3f57a8", 120, 150, -.12, "rect"], ["SCHENGEN · ENTRY 2025", "#7a3a8a", 640, 150, .18, "oval"]];
+    for (const [txt, col, x, y, r, sh] of old) { g.save(); g.translate(x, y); g.rotate(r); g.globalAlpha = .6; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 4; if (sh === "oval") { g.beginPath(); g.ellipse(110, 0, 150, 60, 0, 0, 7); g.stroke(); } else g.strokeRect(-10, -50, 260, 100); g.font = "bold 22px Arial"; g.fillText(txt, 0, 8); g.restore(); }
+    g.setLineDash([12, 8]); g.strokeStyle = "#a8a08a"; g.lineWidth = 2; g.strokeRect(300, 380, 420, 270); g.setLineDash([]);
+    g.fillStyle = "#a8a08a"; g.font = "16px Arial"; g.fillText("ENTRY / EXIT", 450, 676);
+    if (stamp) {
+      const col = { admit: "rgba(30,115,48,.9)", secondary: "rgba(196,128,20,.92)", deny: "rgba(176,28,28,.9)" }[stamp];
+      g.save(); g.translate(510, 515); g.rotate({ admit: -.1, secondary: .05, deny: .08 }[stamp]); g.strokeStyle = col; g.fillStyle = col;
+      g.lineWidth = 8; g.strokeRect(-195, -100, 390, 200); g.lineWidth = 3; g.strokeRect(-181, -86, 362, 172);
+      g.textAlign = "center"; g.font = "bold 24px Arial"; g.fillText("U.S. CBP · SAN FRANCISCO", 0, -50);
+      g.font = "bold 56px Arial"; g.fillText(STAMP_TXT[stamp], 0, 18);
+      g.font = "bold 24px 'Courier New'"; g.fillText(stamp === "admit" ? "NOV 23 2026 · CLASS B-2" : "NOV 23 2026 · BOOTH 07", 0, 62);
+      g.globalCompositeOperation = "destination-out"; for (let i = 0; i < 1400; i++) { g.globalAlpha = Math.random() * .7; g.fillRect(-200 + Math.random() * 400, -105 + Math.random() * 210, 3, 3); }
+      g.restore();
+    }
+    tex.needsUpdate = true;
+  };
+  draw(); return { tex, stamp(s) { stamp = s; draw(); } };
+}
+function sheetTex(doc) {
+  const W = 512, H = 700, rows = [], hl = new Set(), tex = canvasTex(W, H, () => {});
+  const draw = () => {
+    const g = tex.userData.canvas.getContext("2d");
+    g.fillStyle = "#f4f3ee"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#1b3d8f"; g.fillRect(0, 0, W, 10);
+    g.fillStyle = "#1b2d5a"; g.font = "bold 28px Arial"; g.fillText(doc.title.split("—")[0].trim(), 30, 62);
+    g.font = "18px Arial"; g.fillStyle = "#555"; g.fillText(doc.title.split("—")[1]?.trim() || "", 30, 92);
+    g.fillStyle = "#1b3d8f"; g.fillRect(30, 110, 452, 2);
+    rows.length = 0; let y = 148;
+    for (const [k, v] of Object.entries(doc.fields)) {
+      g.font = "bold 22px 'Courier New', monospace";
+      if (hl.has(k)) { g.fillStyle = "rgba(255,214,64,.8)"; g.fillRect(24, y - 8, 464, 64); }
+      g.fillStyle = "#6b6f7a"; g.font = "15px Arial"; g.fillText(k.toUpperCase(), 34, y + 10);
+      g.fillStyle = "#111"; g.font = "bold 22px 'Courier New', monospace";
+      const words = String(v).split(" "); let line = "", yy = y + 38;
+      for (const w of words) { if (g.measureText(line + w).width > 440) { g.fillText(line, 34, yy); line = ""; yy += 24; } line += w + " "; } g.fillText(line, 34, yy);
+      rows.push({ k, v, y0: y - 8, y1: yy + 14 }); y = yy + 34;
+    }
+    if (doc.stamp !== false) { g.fillStyle = "rgba(27,61,143,.12)"; g.fillRect(30, 600, 452, 70); g.fillStyle = "#1b3d8f"; g.font = "14px Arial"; g.fillText(doc.footer || "Printed from the official travel authorization website.", 40, 640); }
+    tex.needsUpdate = true;
+  };
+  draw(); return { tex, W, H, hit(u, v) { const y = (1 - v) * H; return rows.find(r => y >= r.y0 && y <= r.y1); }, toggle(k) { hl.has(k) ? hl.delete(k) : hl.add(k); draw(); } };
+}
+
+const docs = [];
+const pageGeo = (w, h) => { const g = new THREE.PlaneGeometry(w, h); g.rotateX(-Math.PI / 2); return g; };
+function addDoc(group, kind, homePos, homeYaw, dist) {
+  const d = { group, kind, inspect: 0, want: 0, onDesk: false, dist, home: { pos: homePos.clone(), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, homeYaw, 0)) } };
+  group.traverse(o => { o.userData.doc = d; if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  docs.push(d); scene.add(group); return d;
+}
+function makePassport(doc, m, homePos) {
+  const g = new THREE.Group(), PW = .125, PH = .088, coverM = M(doc.fields.Nationality === "United Kingdom" ? 0x1f2440 : 0x5e1424, { roughness: .55 });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(PW + .004, .003, PH + .003), coverM); back.position.set(0, -.002, PH / 2); g.add(back);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(PW, .003, PH), M(0xf4f1ea)); block.position.set(0, -.0002, PH / 2); g.add(block);
+  const bio = bioPage(doc, m);
+  const near = new THREE.Mesh(pageGeo(PW, PH), M(0xffffff, { map: bio.tex, roughness: .55, metalness: .05 })); near.position.set(0, .0015, PH / 2); near.userData.page = "bio"; g.add(near);
+  const leaf = new THREE.Group(); leaf.position.y = .0018; g.add(leaf);
+  const visa = visaPage(m);
+  const far = new THREE.Mesh(pageGeo(PW, PH), M(0xffffff, { map: visa.tex, roughness: .8 })); far.position.set(0, 0, -PH / 2); leaf.add(far);
+  const L = LANG3[doc.fields.Nationality] || [doc.fields.Nationality.toUpperCase()];
+  const coverTex = canvasTex(360, 512, (c, w, h) => {
+    c.fillStyle = "#" + coverM.color.getHexString(); c.fillRect(0, 0, w, h); c.fillStyle = "#d9b55c"; c.textAlign = "center";
+    if (doc.fields.Nationality !== "United Kingdom") { c.font = "bold 22px Georgia"; c.fillText("EUROPEAN UNION", w / 2, 64); }
+    c.font = "bold 30px Georgia"; c.fillText(L[0], w / 2, 104);
+    c.lineWidth = 4; c.strokeStyle = "#d9b55c"; c.beginPath(); c.moveTo(130, 170); c.lineTo(230, 170); c.lineTo(230, 250); c.quadraticCurveTo(180, 300, 130, 250); c.closePath(); c.stroke();
+    c.beginPath(); c.moveTo(180, 185); c.lineTo(205, 215); c.lineTo(195, 255); c.lineTo(165, 255); c.lineTo(155, 215); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(150, 205); c.lineTo(110, 175); c.lineTo(155, 225); c.moveTo(210, 205); c.lineTo(250, 175); c.lineTo(205, 225); c.fill();
+    c.font = "bold 34px Georgia"; c.fillText("PASSPORT", w / 2, 380);
+    c.strokeRect(150, 440, 60, 36); c.beginPath(); c.arc(180, 458, 8, 0, 7); c.stroke(); c.beginPath(); c.moveTo(150, 458); c.lineTo(172, 458); c.moveTo(188, 458); c.lineTo(210, 458); c.stroke();
+  });
+  coverTex.center.set(.5, .5); coverTex.rotation = Math.PI / 2;
+  const cover = new THREE.Mesh(new THREE.BoxGeometry(PW + .004, .003, PH + .003), [coverM, coverM, M(0xffffff, { map: coverTex, roughness: .5, metalness: .15 }), coverM, coverM, coverM]);
+  cover.rotation.x = Math.PI; cover.position.set(0, -.002, -PH / 2); leaf.add(cover);
+  leaf.rotation.x = Math.PI;
+  const d = addDoc(g, "passport", homePos, .04, .27); Object.assign(d, { bio, visa, leaf, owner: m.id, doc }); return d;
+}
+function makeSheet(docData, kind, homePos, yaw, owner) {
+  const s = sheetTex(docData), g = new THREE.Group();
+  const mesh = new THREE.Mesh(pageGeo(.15, .205), M(0xffffff, { map: s.tex, roughness: .85 })); mesh.userData.page = "sheet"; g.add(mesh);
+  const d = addDoc(g, kind, homePos, yaw, .25); Object.assign(d, { sheet: s, owner, doc: docData }); return d;
+}
+const briefing = makeSheet({ title: "SHIFT BRIEFING — Primary Inspection", stamp: false, fields: {
+  "Checklist": "Purpose · Duration · Accommodation · Funding · Companions",
+  "Minors": "Under 18 without a parent: verify consent + host",
+  "Documents": "Passport must be valid on arrival",
+  "ESTA": "Tourism/business visits only — NO paid work",
+  "Decide": "ADMIT · SECONDARY · DENY" } }, "rules", new THREE.Vector3(-.27, .801, .13), .1);
+briefing.onDesk = true; briefing.group.position.copy(briefing.home.pos); briefing.group.quaternion.copy(briefing.home.quat);
+
+/* ================= photoreal window (AI footage behind the glass) ================= */
+const chars = {};
+const WIN_W = 3.1, WIN_H = WIN_W * 9 / 16, WIN_POS = new THREE.Vector3(0, 1.58, -1.5);
+const winGeo = new THREE.PlaneGeometry(WIN_W, WIN_H);
+let winOrder = 0;
+function winLayer(map, isVideo) {
+  const mat = new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false });
+  const mesh = new THREE.Mesh(winGeo, mat); mesh.position.copy(WIN_POS); mesh.position.z += winOrder * .002; mesh.renderOrder = -10 + winOrder++; scene.add(mesh);
+  return { mesh, mat, op: 0, want: 0, isVideo };
+}
+const texLoader = new THREE.TextureLoader();
+function tex(src) { const t = texLoader.load(src); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const plate = winLayer(tex("photo/empty.jpg")); plate.mat.transparent = false; plate.op = plate.want = 1; plate.mat.opacity = 1;
+// empty-counter plate: its counter edge sits higher in the frame (29% vs 9%), so scale + shift it to line up
+plate.mesh.scale.set(1.32, 1.32, 1); plate.mesh.position.y = (WIN_POS.y - WIN_H / 2 + .09 * WIN_H) + (.5 - .29) * 1.32 * WIN_H; plate.mesh.position.z -= .05;
+const WINDOW = {};
+for (const e of ENCOUNTERS) {
+  const L = { still: winLayer(tex(e.media.still)), videos: {} };
+  const mk = (key, src) => {
+    const v = document.createElement("video"); v.src = src; v.muted = true; v.playsInline = true; v.preload = "auto"; v.loop = true; v.crossOrigin = "anonymous";
+    const t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace;
+    const layer = winLayer(t, true); layer.v = v; L.videos[key] = layer;
+  };
+  mk("idle", e.media.idle); for (const [id, src] of Object.entries(e.media.talk)) mk(id, src);
+  WINDOW[e.id] = L;
+}
+let windowEnc = null; // encounter shown at the window
+function updateWindow(dt, speakerId) {
+  for (const [id, L] of Object.entries(WINDOW)) {
+    const here = id === windowEnc;
+    L.still.want = here ? 1 : 0;
+    const active = here ? (speakerId && L.videos[speakerId] ? speakerId : "idle") : null;
+    for (const [k, layer] of Object.entries(L.videos)) {
+      layer.want = k === active ? 1 : 0;
+      if (layer.want && layer.v.paused) { if (layer.op < .05) layer.v.currentTime = 0; layer.v.play().catch(() => {}); }
+      if (!layer.want && layer.op < .01 && !layer.v.paused) layer.v.pause();
+    }
+    for (const layer of [L.still, ...Object.values(L.videos)]) {
+      layer.op += (layer.want - layer.op) * Math.min(1, dt * (layer.isVideo ? 9 : 2.2));
+      let o = layer.op;
+      if (layer.isVideo && layer.v.duration) { const t = layer.v.currentTime, d = layer.v.duration; o *= Math.min(1, t / .25, (d - t) / .25); } // dissolve the loop seam into the still
+      layer.mat.opacity = o; layer.mesh.visible = o > .002;
+    }
+  }
+}
+
+/* ================= tween / loop ================= */
+const tweens = [];
+const easeIO = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+function tween(ms, fn, ease = easeIO) { return new Promise(res => tweens.push({ t0: performance.now(), ms: Math.max(1, ms), fn, ease, res })); }
+let mouse = { x: .5, y: .5 }, yaw = 0, pitch = -.04;
+addEventListener("pointermove", e => { mouse.x = Math.min(1, e.clientX / VIEW_W()); mouse.y = e.clientY / innerHeight; });
+const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), inspQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+let voice = null, enc = null, group = [], last = performance.now(), screenState = {};
+
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i], p = Math.min(1, (now - tw.t0) / tw.ms); tw.fn(tw.ease(p)); if (p >= 1) { tweens.splice(i, 1); tw.res(); } }
+  const anyInspect = docs.some(d => d.want > 0);
+  const ty = -(mouse.x - .5) * (anyInspect ? .25 : 1.2), tp = -.04 - (mouse.y - .5) * (anyInspect ? .2 : 1.1);
+  yaw += (ty - yaw) * Math.min(1, dt * 5); pitch += (tp - pitch) * Math.min(1, dt * 5);
+  camera.rotation.set(pitch, yaw, 0); camera.position.y = 1.27 + Math.sin(now / 2200) * .003; camera.updateMatrixWorld();
+  for (const d of docs) {
+    if (!d.onDesk) continue;
+    d.inspect += (d.want - d.inspect) * Math.min(1, dt * 7);
+    const e = easeIO(Math.min(1, Math.max(0, d.inspect)));
+    const ip = camera.localToWorld(tmpV.set(0, -.005, -d.dist)); tmpQ.copy(camera.quaternion).multiply(inspQ);
+    d.group.position.lerpVectors(d.home.pos, ip, e); d.group.quaternion.slerpQuaternions(d.home.quat, tmpQ, e);
+  }
+  const spk = voice?.speaker?.() || null;
+  updateWindow(dt, spk);
+  for (const c of Object.values(chars)) {
+    c.vol = voice && group.includes(c) ? voice.volume(c.m.id) : 0;
+    // listeners look at whoever is speaking; during "processing" the duo glance at each other
+    c.lookAt = null;
+    if (group.length > 1 && group.includes(c)) {
+      const other = group.find(o => o !== c);
+      if (spk && spk !== c.m.id) c.lookAt = chars[spk];
+      else if (micState === "processing" && c.nervous && Math.sin(now / 700) > 0) c.lookAt = other;
+    }
+    c.update(dt, now);
+  }
+  micLed.material.color.set(micState === "recording" ? 0xff2a2a : micState === "open" ? 0x30d060 : micState === "speaking" ? 0x3a7aff : 0x334455);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+/* ================= terminal UI ================= */
+const TOPICS = [["purpose", "PURPOSE OF VISIT"], ["duration", "DURATION OF STAY"], ["accommodation", "ACCOMMODATION"], ["financial", "FINANCIAL SUPPORT"], ["companion", "TRAVEL COMPANION"]];
+const ST_LABEL = { none: "NOT INVESTIGATED", ok: "OBTAINED", clarify: "CLARIFY" };
+let checklist = {}, transcript = [], pendingTopics = new Set();
+function resetChecklist() { checklist = Object.fromEntries(TOPICS.map(([k]) => [k, { state: "none", notes: [] }])); renderChecklist(); }
+function renderChecklist(flash) {
+  $("checklist").innerHTML = TOPICS.map(([k, n]) => `<div class="ck ${checklist[k].state} ${flash === k ? "flash" : ""}"><span>${n}</span><span class="st">${ST_LABEL[checklist[k].state]}</span></div>`).join("");
+}
+function addTranscript(who, text, cls = "") {
+  transcript.push({ who, text });
+  const d = document.createElement("div"); d.className = "tl " + cls;
+  if (cls === "sys") d.textContent = text; else { const w = document.createElement("div"); w.className = "w"; w.textContent = who.toUpperCase(); d.append(w, document.createTextNode(text)); }
+  $("transcript").append(d); $("transcript").scrollTop = 1e9;
+}
+function caption(text, who, me = false) {
+  const c = $("caption"); c.innerHTML = ""; const d = document.createElement("div"); d.className = "c";
+  if (who) { const w = document.createElement("span"); w.className = me ? "who me" : "who"; w.textContent = who.toUpperCase() + ":"; d.append(w); }
+  d.append(document.createTextNode(text)); c.append(d);
+  clearTimeout(c._t); c._t = setTimeout(() => c.innerHTML = "", Math.max(3500, text.length * 70));
+}
+function renderSpeakers(active) {
+  $("speakers").innerHTML = (enc?.members || []).map(m => `<div class="spk ${active === m.id ? "on" : ""}">${m.name.toUpperCase()}${active === m.id ? " — SPEAKING" : ""}</div>`).join("");
+}
+let micState = "off";
+function setMic(state, text) {
+  micState = state; $("mic").className = state;
+  $("micText").textContent = text || ({ off: "Booth closed", ready: "Ready — hold SPACE to speak", recording: "● Recording…", processing: "Processing speech…", waiting: "Waiting for the traveler…", open: "Open mic — just speak", speaking: "Traveler speaking" })[state];
+}
+setInterval(() => { $("clock").textContent = new Date().toTimeString().slice(0, 5); }, 1000);
+
+/* ---------- conversation analysis → checklist ---------- */
+const Q_RX = {
+  purpose: /purpose|why (are|did)|reason|what brings|business|touris|hackathon|conference|plans?\b|what.*(do|doing) here|visit/i,
+  duration: /how long|days|weeks|month|return|ticket|leave|when.*(back|go home)/i,
+  accommodation: /where.*(stay|sleep|live)|staying|hotel|address|accommodation|r[aă]zvan|host/i,
+  financial: /pay|paid|money|fund|afford|cost|savings|salary|cash|sponsor/i,
+  companion: /together|travel(l)?ing with|alone|relationship|friends?|co-?founder|how old|age|parents?|who.*with you/i,
+};
+const A_RX = {
+  purpose: /hackathon|conference|meet (people|founders)|consult|to see (her|my)|my mother|startup/i,
+  duration: /\b(two weeks|one week|a week|weeks|months?|days)\b|return (flight|ticket)/i,
+  accommodation: /staying with|hotel|the plaza|address|r[aă]zvan|brother'?s|argyle/i,
+  financial: /parents and|our families|savings|salary|i paid|client covers|my fee|saved/i,
+  companion: /traveling together|travelling together|\balone\b|co-?founder|my friend|sixteen|eighteen/i,
+};
+const UNSURE = /never met|only (know|met) him online|met him online|online|not sure|i think|maybe|don'?t know|not yet|i guess|no idea|give or take|when the work is done|expired|repeat the question|sixteen/i;
+function noteTopic(k, speaker, text) {
+  const c = checklist[k]; if (!c) return;
+  const unsure = UNSURE.test(text);
+  const prev = c.state;
+  if (unsure) c.state = "clarify";
+  else if (c.state === "none" || (c.state === "clarify" && pendingTopics.has(k) && c.notes.length >= 2)) c.state = "ok";
+  c.notes.push(`${speaker}: ${text}`);
+  if (prev !== c.state) { keyclick(); renderChecklist(k); }
+}
+function analyzeAnswer(speakerName, text, meta) {
+  // scripted engine tells us exactly which topic an answer belongs to; live agents fall back to the last question
+  const topics = meta ? new Set(meta.topic ? [meta.topic] : []) : new Set(pendingTopics);
+  for (const [k, rx] of Object.entries(A_RX)) if (rx.test(text)) topics.add(k);
+  topics.forEach(k => noteTopic(k, speakerName, text));
+}
+
+/* ================= interaction ================= */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(e) {
+  if (e.clientX > VIEW_W()) return null;
+  ndc.set(e.clientX / VIEW_W() * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const objs = []; scene.traverse(o => { if (o.isMesh && (o.userData.doc?.onDesk || o.userData.action)) objs.push(o); });
+  return ray.intersectObjects(objs, false)[0];
+}
+addEventListener("pointermove", e => { if (e.target.id === "gl") $("gl").style.cursor = pick(e) ? "pointer" : "default"; });
+$("gl").addEventListener("click", e => {
+  const h = pick(e);
+  if (!h) { docs.forEach(d => d.want = 0); return; }
+  const a = h.object.userData.action;
+  if (a === "next") return next();
+  if (a === "admit" || a === "secondary" || a === "deny") return openDecision(a);
+  const d = h.object.userData.doc; if (!d) return;
+  const pg = h.object.userData.page;
+  if (d.want > 0 && h.uv && (pg === "bio" || pg === "sheet")) {
+    const src = pg === "bio" ? d.bio : d.sheet, row = src.hit(h.uv.x, h.uv.y);
+    if (row) { src.toggle(row.k); paper(.05); voice?.context(`The officer points at the "${row.k}" field on ${MEMBERS[d.owner]?.name || "the"}'s ${d.kind} which reads "${row.v}".`); return; }
+  }
+  const was = d.want; docs.forEach(o => o.want = 0); d.want = was > 0 ? 0 : 1; paper(.06);
+});
+
+/* ---------- push-to-talk (browser speech recognition until ElevenLabs open-mic takes over) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recText = "", recInterim = "", recording = false;
+function pttStart() {
+  if (!voice || decided || voice.live || recording) return;
+  if (!SR) { toast("Speech recognition not available in this browser — use Chrome, or type in the terminal."); return; }
+  recording = true; recText = ""; recInterim = ""; $("pttBtn").classList.add("on"); setMic("recording"); beep(900, 50);
+  rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = true;
+  rec.onresult = ev => { recInterim = ""; for (let i = ev.resultIndex; i < ev.results.length; i++) { if (ev.results[i].isFinal) recText += ev.results[i][0].transcript + " "; else recInterim += ev.results[i][0].transcript; } caption(recText + recInterim, "You", true); };
+  rec.onerror = ev => { if (ev.error !== "no-speech" && ev.error !== "aborted") toast("Mic: " + ev.error); };
+  rec.onend = () => { const t = (recText + recInterim).trim(); rec = null; if (t) officerSays(t); else if (voice && !decided) setMic("ready"); };
+  rec.start();
+}
+function pttStop() { if (!recording) return; recording = false; $("pttBtn").classList.remove("on"); setMic("processing"); setTimeout(() => rec?.stop(), 250); }
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) pttStart(); }
+  if (e.key === "n" || e.key === "N") next();
+  if (e.key === "Escape") docs.forEach(d => d.want = 0);
+});
+addEventListener("keyup", e => { if (e.code === "Space" && e.target.tagName !== "INPUT") pttStop(); });
+$("pttBtn").addEventListener("pointerdown", pttStart); $("pttBtn").addEventListener("pointerup", pttStop); $("pttBtn").addEventListener("pointerleave", pttStop);
+$("typedIn").onkeydown = e => { if (e.key === "Enter" && e.target.value.trim()) { officerSays(e.target.value.trim()); e.target.value = ""; } };
+document.querySelectorAll("#decisions button").forEach(b => b.onclick = () => openDecision(b.dataset.c));
+
+/* ================= audio ================= */
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+function noise(sec, v, hp = 2500) { const n = AC.sampleRate * sec, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * v * Math.sin(Math.PI * i / n); const s = AC.createBufferSource(); s.buffer = b; const f = AC.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp; s.connect(f).connect(AC.destination); s.start(); }
+const paper = (v = .18) => noise(.3, v);
+const keyclick = () => { for (let i = 0; i < 4; i++) setTimeout(() => noise(.025, .25, 3500), i * 70 + Math.random() * 40); };
+function thump(f = 90, v = .5) { const o = AC.createOscillator(), g = AC.createGain(); o.type = "square"; o.frequency.setValueAtTime(f, AC.currentTime); o.frequency.exponentialRampToValueAtTime(30, AC.currentTime + .12); g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + .18); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + .2); }
+function beep(fr = 1250, ms = 120, v = .07) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = fr; g.gain.setValueAtTime(v, AC.currentTime); g.gain.setValueAtTime(0, AC.currentTime + ms / 1000); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + ms / 1000 + .02); }
+function chime() { [[659, 0], [523, .45]].forEach(([f, t]) => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, AC.currentTime + t); g.gain.linearRampToValueAtTime(.06, AC.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + t + 1.4); o.connect(g).connect(AC.destination); o.start(AC.currentTime + t); o.stop(AC.currentTime + t + 1.5); }); }
+function ambience() {
+  // distant crowd/HVAC: looped filtered noise + low hum, very quiet
+  const n = AC.sampleRate * 4, b = AC.createBuffer(2, n, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let last = 0; for (let i = 0; i < n; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; } }
+  const s = AC.createBufferSource(); s.buffer = b; s.loop = true; const f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700; const g = AC.createGain(); g.gain.value = .05;
+  s.connect(f).connect(g).connect(AC.destination); s.start();
+  const hum = AC.createOscillator(), hg = AC.createGain(); hum.frequency.value = 60; hg.gain.value = .006; hum.connect(hg).connect(AC.destination); hum.start();
+  setInterval(() => { if (Math.random() < .5) chime(); }, 38000);
+}
+function buzzer() { const o = AC.createOscillator(), g = AC.createGain(); o.type = "sawtooth"; o.frequency.value = 140; g.gain.setValueAtTime(.12, AC.currentTime); g.gain.linearRampToValueAtTime(0, AC.currentTime + .6); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + .6); }
+function toast(t, ms = 3200) { const e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = "none", ms); }
+
+/* ================= monitor ================= */
+function drawScreen(state = {}) {
+  const g = screenTex.userData.canvas.getContext("2d"), W = 1024, H = 620;
+  g.fillStyle = "#0b1626"; g.fillRect(0, 0, W, H); g.fillStyle = "#1b3d8f"; g.fillRect(0, 0, W, 62);
+  g.fillStyle = "#fff"; g.font = "bold 28px Arial"; g.fillText("CBP · PRIMARY INSPECTION · TECS", 22, 42);
+  g.font = "24px 'Courier New'"; g.fillText(`SFO BOOTH 07  ${TODAY}`, 640, 42);
+  if (!state.docs) { g.fillStyle = "#7fa6e6"; g.font = "36px Arial"; g.fillText(state.msg || "WAITING FOR DOCUMENT…", 60, 200); g.font = "22px Arial"; g.fillText("Place passport on the reader.", 60, 250); }
+  else {
+    g.fillStyle = "#4ade80"; g.font = "bold 28px Arial"; g.fillText(`✔ ${state.docs.length} PASSPORT(S) READ   ✔ ESTA ON FILE`, 40, 108);
+    state.docs.forEach((pd, i) => {
+      const y0 = 130 + i * 205, m = MEMBERS[pd.owner], f = pd.doc.fields;
+      if (photos[m.id]?.naturalWidth) g.drawImage(photos[m.id], 175, 70, 290, 360, 40, y0, 150, 185);
+      g.font = "23px 'Courier New'"; let y = y0 + 26;
+      for (const [k, v] of Object.entries(f)) { g.fillStyle = "#7fa6e6"; g.fillText(k.toUpperCase(), 215, y); g.fillStyle = "#fff"; g.fillText(v, 520, y); y += 33; }
+      g.fillStyle = "#7fa6e6"; g.fillText("AGE ON ARRIVAL", 215, y); g.fillStyle = m.age < 18 ? "#f5c542" : "#fff"; g.fillText(m.age + (m.age < 18 ? "  ⚠ MINOR" : ""), 520, y);
+    });
+    if (state.result) { g.fillStyle = INK[state.result]; g.fillRect(0, H - 80, W, 80); g.fillStyle = "#fff"; g.font = "bold 40px Arial"; g.fillText({ admit: "ADMITTED — RECORD SAVED", secondary: "REFERRED TO SECONDARY", deny: "ENTRY REFUSED — RECORD SAVED" }[state.result], 40, H - 26); }
+  }
+  screenTex.needsUpdate = true;
+}
+
+/* ================= game flow ================= */
+let idx = -1, score = 0, decided = true, busy = false, results = [], passports = [], sheets = [], handedOver = false;
+const PAPER_RE = /passport|paper|document|esta|pa[sș]aport|acte/i;
+
+function officerSays(text) {
+  if (!voice || decided) return;
+  addTranscript("Officer", text, "me"); caption(text, "You", true);
+  pendingTopics = new Set(Object.entries(Q_RX).filter(([, rx]) => rx.test(text)).map(([k]) => k));
+  if (PAPER_RE.test(text)) handOver();
+  setMic("waiting");
+  voice.send(text);
+}
+
+async function handOver() {
+  if (!enc || handedOver) return; handedOver = true;
+  const pDocs = enc.documents.filter(d => d.type === "passport"), sDocs = enc.documents.filter(d => d.type === "sheet");
+  passports = pDocs.map((d, i) => makePassport(d, MEMBERS[d.owner], new THREE.Vector3(-.2 + i * .16, .801 + i * .0004, -.2 + i * .07)));
+  sheets = sDocs.map((d, i) => makeSheet(d, "sheet", new THREE.Vector3(.08 + i * .03, .802, -.12), -.08, d.owner));
+  const items = [...passports, ...sheets], qf = new THREE.Quaternion();
+  await wait(700);
+  // documents are pushed across the traveler's counter (in the footage) toward the gap under the glass
+  items.forEach((d, k) => { d.group.position.set(k * .05 - .06, 1.105 + k * .004, -1.0); d.group.quaternion.setFromEuler(new THREE.Euler(0, (k - 1) * .2, 0)); });
+  paper();
+  const q0 = items.map(d => d.group.quaternion.clone());
+  await tween(900, p => items.forEach((d, k) => { d.group.position.set(k * .05 - .06, 1.105 + k * .004, -1.0 + p * .52); d.group.quaternion.slerpQuaternions(q0[k], qf, p); }));
+  paper();
+  const b = items.map(d => d.group.position.clone());
+  const rp = reader.position.clone().add(new THREE.Vector3(0, .074, -.04));
+  await tween(650, p => items.forEach((d, i) => { const target = d.kind === "passport" ? rp.clone().setY(rp.y + i * .004) : d.home.pos; d.group.position.lerpVectors(b[i], target, p); d.group.position.y += Math.sin(p * Math.PI) * .06; d.group.quaternion.slerpQuaternions(qf, d.home.quat, p); }));
+  sheets.forEach(d => d.onDesk = true);
+  for (const pd of passports) {
+    readerGlass.material.color.set(0x7fd0ff); beep(); drawScreen({ msg: `READING ${MEMBERS[pd.owner].name.toUpperCase()}…` });
+    await wait(700); beep(1600, 80); setTimeout(() => beep(1600, 80), 130); readerGlass.material.color.set(0x1d2a38);
+    const s2 = pd.group.position.clone();
+    await tween(450, p => { pd.group.position.lerpVectors(s2, pd.home.pos, p); pd.group.position.y += Math.sin(p * Math.PI) * .05; });
+    pd.onDesk = true; tween(450, p => pd.leaf.rotation.x = Math.PI * (1 - p));
+  }
+  keyclick(); screenState = { docs: passports }; drawScreen(screenState);
+  addTranscript("", `Documents received: ${passports.length} passport(s)${sheets.length ? " + ESTA printout" : ""}. Scanned OK.`, "sys");
+  voice?.context("You have just pushed your passports" + (sheets.length ? " and the ESTA printout" : "") + " under the glass to the officer, who scanned them.");
+}
+
+async function next() {
+  if (busy || !decided) return;
+  if (idx + 1 >= ENCOUNTERS.length) return finish();
+  busy = true; idx++;
+  enc = ENCOUNTERS[idx]; group = enc.members;
+  decided = false; handedOver = false; passports = []; sheets = [];
+  resetChecklist(); $("transcript").innerHTML = ""; transcript = []; $("caption").innerHTML = ""; renderSpeakers(null);
+  $("num").textContent = idx + 1; screenState = {}; drawScreen(screenState);
+  chime(); myLamp.material.color.set(0x37d06a);
+  setMic("off", `Next: ${enc.title} approaching…`);
+  addTranscript("", `— Encounter ${idx + 1}: ${enc.title} approaching the booth —`, "sys");
+  await wait(1400);
+  windowEnc = enc.id; // travelers step up to the counter
+  await wait(1600);
+  myLamp.material.color.set(0xd03a37);
+  setMic("waiting", "Connecting…");
+  try {
+    voice = await createVoice(enc, {
+      onLine: (text, who, id, meta) => {
+        if (who === "user") { addTranscript("Officer", text, "me"); caption(text, "You", true); pendingTopics = new Set(Object.entries(Q_RX).filter(([, rx]) => rx.test(text)).map(([k]) => k)); if (PAPER_RE.test(text)) handOver(); return; }
+        const m = MEMBERS[id] || enc.members[0];
+        addTranscript(m.name, text); caption(text, m.name);
+        if (!decided) analyzeAnswer(m.name, text, meta);
+      },
+      onMode: (mode, id) => {
+        if (decided && mode !== "speaking") return;
+        renderSpeakers(mode === "speaking" ? id : null);
+        if (mode === "speaking") setMic("speaking", `${(MEMBERS[id]?.name || "Traveler").toUpperCase()} — SPEAKING`);
+        else if (mode === "processing") setMic("waiting");
+        else setMic(voice?.live ? "open" : "ready");
+      },
+      onTopic: k => pendingTopics.add(k),
+    });
+    setMic(voice.live ? "open" : "ready");
+  } catch (e) { console.error(e); toast("Voice offline: " + e.message, 5000); setMic("off", "Voice offline"); }
+  busy = false;
+}
+
+let pendingChoice = null;
+function openDecision(choice) {
+  if (decided || busy || !enc) return;
+  if (!handedOver) { toast("Ask for their passports first."); return; }
+  if (passports.some(p => !p.onDesk)) { toast("Wait for the documents to be scanned."); return; }
+  pendingChoice = choice; keyclick();
+  $("dTitle").textContent = { admit: "ADMIT ENTRY", secondary: "REFER TO SECONDARY INSPECTION", deny: "DENY ENTRY" }[choice];
+  $("dTitle").style.color = INK[choice];
+  $("dSub").textContent = `${enc.title.toUpperCase()} · REVIEW BEFORE STAMPING`;
+  const unresolved = TOPICS.filter(([k]) => checklist[k].state !== "ok").map(([, n]) => n);
+  $("dSummary").innerHTML = TOPICS.map(([k, n]) => {
+    const c = checklist[k], note = c.notes.slice(-2).map(s => s.length > 120 ? s.slice(0, 117) + "…" : s).join(" / ") || "—";
+    const col = c.state === "ok" ? "var(--ok)" : c.state === "clarify" ? "var(--warn)" : "var(--dim)";
+    return `<div class="sumrow"><span>${n}</span><span style="color:${col};font-size:11px">${ST_LABEL[c.state]}</span><span class="n"></span></div>`.replace('<span class="n"></span>', `<span class="n">${note.replace(/</g, "&lt;")}</span>`);
+  }).join("") + `<div style="margin-top:10px;font-size:12px;color:${unresolved.length ? "var(--warn)" : "var(--ok)"}">${unresolved.length ? "Unresolved: " + unresolved.join(", ") : "All checklist topics covered."}</div>`;
+  $("decide").style.display = "flex";
+}
+$("dBack").onclick = () => { $("decide").style.display = "none"; pendingChoice = null; };
+$("dGo").onclick = () => { $("decide").style.display = "none"; const c = pendingChoice; pendingChoice = null; if (c) decide(c); };
+
+async function pressStamp(stamp, pd, choice) {
+  const home = stamp.position.clone();
+  const target = pd.leaf.localToWorld(new THREE.Vector3(0, 0, -.038)); target.y = .8 + .0045;
+  const up = target.clone().add(new THREE.Vector3(0, .12, 0));
+  await tween(340, p => { stamp.position.lerpVectors(home, up, p); stamp.position.y += Math.sin(p * Math.PI) * .06; });
+  await tween(100, p => stamp.position.lerpVectors(up, target, p), p => p * p);
+  thump(); setTimeout(() => thump(60, .3), 60); pd.visa.stamp(choice);
+  camera.position.z += .004; setTimeout(() => camera.position.z -= .004, 80);
+  await wait(160);
+  await tween(380, p => { stamp.position.lerpVectors(target, home, p); stamp.position.y += Math.sin(p * Math.PI) * .08; });
+}
+
+async function decide(choice) {
+  if (decided || busy) return;
+  decided = true; busy = true; setMic("off", "Decision recorded");
+  if (recording) { recording = false; rec?.abort(); }
+  docs.forEach(d => d.want = 0); await wait(350);
+  for (const pd of passports) await pressStamp(STAMPS[choice], pd, choice);
+  const a = enc.assessment[choice], covered = TOPICS.filter(([k]) => checklist[k].state !== "none").length;
+  const pts = a.points + covered; score += pts; $("score").textContent = score;
+  results.push({ enc, choice, a, covered, pts, best: enc.assessment.best === choice });
+  screenState = { docs: passports, result: choice }; drawScreen(screenState); keyclick();
+  addTranscript("", `Decision: ${STAMP_TXT[choice]}`, "sys");
+  passports[0].want = 1; await wait(1300); passports[0].want = 0; await wait(450);
+  if (voice) voice.send(`(The officer stamps your passports: ${choice === "admit" ? "ADMITTED. You may enter the United States" : choice === "secondary" ? "SECONDARY inspection. Please follow the officer to the secondary inspection room" : "entry DENIED. You will be returned on the next flight"}.)`);
+  // hand everything back under the glass
+  for (const pd of passports) tween(350, p => pd.leaf.rotation.x = Math.PI * p);
+  await wait(400);
+  const items = [...passports, ...sheets]; items.forEach(d => d.onDesk = false);
+  const s = items.map(d => d.group.position.clone());
+  paper();
+  await tween(650, p => items.forEach((d, i) => { d.group.position.lerpVectors(s[i], tmpV.set(i * .05 - .06, 1.105, -.48), p); d.group.position.y += Math.sin(p * Math.PI) * .05; }));
+  await tween(700, p => items.forEach((d, i) => d.group.position.set(i * .05 - .06, 1.105, -.48 - .5 * p)));
+  await wait(500);
+  items.forEach(d => { scene.remove(d.group); docs.splice(docs.indexOf(d), 1); }); passports = []; sheets = [];
+  if (voice) { await wait(800); let quiet = 0; for (let i = 0; i < 52; i++) { await wait(250); quiet = voice.speaker() ? 0 : quiet + 250; if (quiet >= 1250) break; } }
+  voice?.end(); voice = null; renderSpeakers(null);
+  windowEnc = null; // they leave the counter
+  await wait(1600);
+  showEnding(results[results.length - 1]);
+  busy = false;
+}
+
+function showEnding(r) {
+  const T = { admit: ["ADMITTED", "Welcome to the United States."], secondary: ["SECONDARY INSPECTION", "Escorted to the secondary inspection room for further questioning."], deny: ["ENTRY DENIED", "Travelers will be returned on the next available flight."] }[r.choice];
+  const card = $("endCard"); card.style.borderTopColor = INK[r.choice];
+  const cov = TOPICS.map(([k, n]) => `<span style="color:${checklist[k].state === "ok" ? "var(--ok)" : checklist[k].state === "clarify" ? "var(--warn)" : "var(--dim)"}">${n}</span>`).join(" · ");
+  card.innerHTML = `<div style="font-size:11px;letter-spacing:3px;color:var(--dim)">${r.enc.title.toUpperCase()}</div><h1 style="color:${INK[r.choice]}">${T[0]}</h1><p style="color:#c4ccd8">${T[1]}</p>
+    <p style="line-height:1.55">${r.best ? "⭐ " : ""}${r.a.note}</p>
+    <p style="font-size:12px;color:var(--dim)">Interview coverage: ${cov}</p>
+    <p style="font-size:13px">Points this encounter: <b>${r.pts >= 0 ? "+" : ""}${r.pts}</b> (decision ${r.a.points >= 0 ? "+" : ""}${r.a.points}, coverage +${r.covered})</p>
+    <div class="btns"><button class="go" id="endGo">${idx + 1 < ENCOUNTERS.length ? "NEXT TRAVELER" : "END SHIFT"}</button></div>`;
+  $("ending").style.display = "flex"; requestAnimationFrame(() => $("ending").classList.add("show"));
+  $("endGo").onclick = () => { $("ending").classList.remove("show"); setTimeout(() => $("ending").style.display = "none", 400); setMic("off", "Booth idle — press N for the next traveler"); next(); };
+}
+
+function finish() {
+  const best = results.filter(r => r.best).length;
+  $("overlay").innerHTML = `<div class="card"><h1 style="font-size:30px">SHIFT REPORT</h1><div style="letter-spacing:3px;font-size:11px;color:#8a96a8;margin-bottom:14px">PRIMARY INSPECTION · BOOTH 07</div>
+    <p>Score <b>${score}</b> · Best-practice decisions <b>${best}/${results.length}</b></p>
+    ${results.map(r => `<div style="border-top:1px solid rgba(160,180,210,.18);padding:8px 0;font-size:13px">${r.best ? "⭐" : "•"} <b>${r.enc.title}</b> — ${STAMP_TXT[r.choice]}<br><span style="color:#8a96a8">${r.a.note}</span></div>`).join("")}
+    <p><button onclick="location.reload()">NEW SHIFT</button></p></div>`;
+  $("overlay").style.display = "flex";
+}
+
+resetChecklist(); drawScreen(); requestAnimationFrame(loop);
+$("loading").textContent = ""; $("startBtn").disabled = false;
+$("startBtn").onclick = async () => {
+  AC.resume(); ambience();
+  if (ENGINE === "elevenlabs" || SR) { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); } catch { toast("Microphone blocked — you can type in the terminal."); } }
+  $("overlay").style.display = "none"; setTimeout(() => $("hint").style.opacity = 0, 16000);
+  setMic("off", "Booth open"); await wait(1200); next();
+};
+window.__game = { next, decide, officerSays, openDecision, get state() { return { idx, decided, busy, handedOver, score, checklist }; } };
+</script>
+</body>
+</html>

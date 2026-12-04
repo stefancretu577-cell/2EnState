@@ -1,0 +1,6 @@
+.env
+agents.json
+__pycache__/
+vendor/
+public/photo/*.png
+.DS_Store

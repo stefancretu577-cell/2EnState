@@ -1,0 +1,887 @@
+[
+  {
+    "id": "duo",
+    "title": "Rareș & Ștefan",
+    "members": [
+      {
+        "id": "rares",
+        "name": "Rareș",
+        "full": "Rareș Ionescu",
+        "age": 18,
+        "gender": "male",
+        "rate": 1.08,
+        "pitch": 0.95,
+        "voice": "male_young",
+        "photoCrop": [
+          0.245,
+          0.0,
+          0.215,
+          0.5
+        ]
+      },
+      {
+        "id": "stefan",
+        "name": "Ștefan",
+        "full": "Ștefan Popa",
+        "age": 16,
+        "gender": "male",
+        "rate": 1.0,
+        "pitch": 1.15,
+        "voice": "male_teen",
+        "photoCrop": [
+          0.645,
+          0.02,
+          0.215,
+          0.5
+        ]
+      }
+    ],
+    "trip": {
+      "destination": "San Francisco, CA",
+      "duration": "two weeks",
+      "host": "Răzvan",
+      "funding": "parents and relatives"
+    },
+    "documents": [
+      {
+        "owner": "rares",
+        "type": "passport",
+        "title": "PASSPORT — Romania",
+        "fields": {
+          "Name": "IONESCU, RARES",
+          "Nationality": "Romania",
+          "Date of birth": "14.03.2008",
+          "Passport No.": "058213447",
+          "Expires": "02.06.2033"
+        }
+      },
+      {
+        "owner": "stefan",
+        "type": "passport",
+        "title": "PASSPORT — Romania",
+        "fields": {
+          "Name": "POPA, STEFAN",
+          "Nationality": "Romania",
+          "Date of birth": "09.07.2010",
+          "Passport No.": "058213452",
+          "Expires": "02.06.2031"
+        }
+      },
+      {
+        "owner": "rares",
+        "type": "sheet",
+        "title": "ESTA — Travel Authorization",
+        "fields": {
+          "Applicant": "IONESCU, RARES (+1 group)",
+          "Status": "AUTHORIZED",
+          "Purpose": "TOURISM / EVENTS",
+          "Address in U.S.": "c/o RAZVAN, MISSION ST, SAN FRANCISCO",
+          "Return ticket": "OTP — booked"
+        }
+      }
+    ],
+    "assessment": {
+      "best": "secondary",
+      "admit": {
+        "points": 5,
+        "note": "Defensible: valid ESTA, credible purpose, family funding. But a 16-year-old without a parent, staying with a host they've never met in person, deserved verification."
+      },
+      "secondary": {
+        "points": 10,
+        "note": "Best call: nothing illegal, but a minor travelling without a parent and an unverified online host justify a closer look (parental consent letter, host contact)."
+      },
+      "deny": {
+        "points": -5,
+        "note": "Too harsh: valid documents, a genuine educational purpose and a return ticket. No rule was broken."
+      }
+    },
+    "persona": "Two young Romanian travelers arriving together at U.S. passport control (San Francisco International Airport), first time in the United States. They are co-founders of what they call the biggest hackathon for high-school students in Romania. They came to San Francisco to meet founders and tech people, attend conferences and events, explore the startup ecosystem, learn how big tech events are run, and bring ideas back to Romania. They are NOT trying to stay in the U.S.\n\nRAREȘ (18): ambitious, curious, entrepreneurial, determined; nervous, excited, a bit overwhelmed. Most comfortable explaining the trip, but over-explains when nervous (starts short, then rambles about the hackathon, his role, why San Francisco matters). Sounds like an ambitious 18-year-old, not a diplomat.\nȘTEFAN (16): intelligent, ambitious, curious, but very intimidated. Often lets Rareș answer first, gives short answers, sometimes glances at Rareș, asks the officer to repeat a question. Not incapable — just young and nervous. Gets slightly more comfortable after a few questions.",
+    "facts": "SHARED FACTS (never contradict): travelling together; co-founders of the same high-school hackathon; from Romania; visiting San Francisco; staying with a man named Răzvan; parents and relatives paid for the trip; return ticket booked to Bucharest (OTP); planned stay: two weeks.\nRĂZVAN: they met him ONLINE (tech community / messages), have talked with him before the trip but have NEVER met him in person. He offered to host them. Be honest about this; do not invent a long relationship or call him family.\nMONEY: 'Our parents and some relatives helped us pay; we saved together because we really wanted to come.' No big personal income.\nŞtefan has no parent with him. If asked about parental permission, Ștefan says his parents know and agreed, but he is unsure whether he has a signed letter with him.",
+    "first": [
+      [
+        "rares",
+        "Hi... good afternoon. Uh, here are our passports."
+      ],
+      [
+        "stefan",
+        "Here."
+      ]
+    ],
+    "intents": [
+      {
+        "re": "stamp.*(admit|approved)",
+        "lines": [
+          [
+            [
+              "rares",
+              "Oh — thank you! Thank you so much, officer."
+            ],
+            [
+              "stefan",
+              "Thank you... wow. Okay."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "stamp.*secondary",
+        "lines": [
+          [
+            [
+              "rares",
+              "Secondary... okay. Is something wrong? We'll — yeah, we'll go there."
+            ],
+            [
+              "stefan",
+              "Rareș... are we in trouble?"
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "stamp.*denied",
+        "lines": [
+          [
+            [
+              "stefan",
+              "...What? We — we have a return ticket."
+            ],
+            [
+              "rares",
+              "Okay. Okay. I understand. Can we at least... call our parents?"
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "r[aă]zvan|who is (he|this)|trust|met him|know him|know this|how do you know|meet (him|her)|in person",
+        "topic": "accommodation",
+        "lines": [
+          [
+            [
+              "rares",
+              "Răzvan, he's... uh, he's someone from the tech community. We met him online, actually."
+            ],
+            [
+              "stefan",
+              "We've talked a lot. Messages, a few calls."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "No... we haven't met him in person. Not yet."
+            ],
+            [
+              "rares",
+              "But he's been really helpful, he offered to host us. We have his address and his number."
+            ]
+          ],
+          [
+            [
+              "rares",
+              "Honestly? We only know him online. I know how that sounds. But we checked his profiles, he works in tech in San Francisco."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "where.*(stay|sleep|living)|accommodation|hotel|address|staying",
+        "topic": "accommodation",
+        "lines": [
+          [
+            [
+              "rares",
+              "We're staying with a guy named Răzvan, in San Francisco. Near Mission Street."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "At Răzvan's place. The address is on the form."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "how old|your age|age\\b|minor|underage",
+        "topic": "companion",
+        "lines": [
+          [
+            [
+              "rares",
+              "I'm eighteen."
+            ],
+            [
+              "stefan",
+              "I'm... sixteen."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "Sixteen. I'll be seventeen in July."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "parent|mother|father|mom|dad|consent|permission|guardian|letter",
+        "topic": "companion",
+        "lines": [
+          [
+            [
+              "stefan",
+              "My parents know, yes. They agreed. They helped pay for it."
+            ],
+            [
+              "rares",
+              "We can call them right now if you want."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "A letter... I think my mom gave me something. I'm not sure if I have it with me. Maybe in my bag?"
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "pay|paying|money|fund|afford|cost|cash|budget|expensive",
+        "topic": "financial",
+        "lines": [
+          [
+            [
+              "rares",
+              "Our parents and some of our relatives helped us pay for the trip. We saved money together because we really wanted to come here."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "Our families. We saved, they helped."
+            ],
+            [
+              "rares",
+              "We have cards and some cash, for food and transport, mostly."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "how long|duration|days|weeks|return|go back|leave|ticket|when.*(back|leav)",
+        "topic": "duration",
+        "lines": [
+          [
+            [
+              "rares",
+              "Two weeks. Our return flight is booked, back to Bucharest."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "Two weeks. We have to be back for school, actually."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "together|travel(l)?ing with|relationship|who is (he|this) to you|friends?|brothers?|how do you know each other|companion",
+        "topic": "companion",
+        "lines": [
+          [
+            [
+              "rares",
+              "Yes, we're traveling together. We're friends — and co-founders, we run the hackathon together."
+            ],
+            [
+              "stefan",
+              "Yeah. We started it together."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "He's my friend. And my co-founder."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "hackathon|what kind|conference|event|startup|who.*meet|plans?|do you do|what will you|organi[sz]",
+        "topic": "purpose",
+        "lines": [
+          [
+            [
+              "rares",
+              "So it's a hackathon for high-school students — the biggest one in Romania, actually. Hundreds of students building projects. We want to learn how people here run events like this, meet founders, maybe some sponsors... sorry, I'm talking a lot."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "We want to go to some tech events, meet people from startups. And see how they do things here."
+            ],
+            [
+              "rares",
+              "And bring ideas back home, for the next edition."
+            ]
+          ],
+          [
+            [
+              "rares",
+              "There are a few meetups and a conference. We don't have tickets for all of them yet... some are free, community events."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "purpose|why are you|why.*(come|visit|here)|reason|business|tourism|what brings",
+        "topic": "purpose",
+        "lines": [
+          [
+            [
+              "rares",
+              "We're here to visit San Francisco. We actually organize a big hackathon back home in Romania, for high-school students, and we wanted to meet some people here, attend some conferences, and learn more about the startup and tech community."
+            ]
+          ],
+          [
+            [
+              "stefan",
+              "To visit... and to meet people in tech. For our hackathon."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "passport|documents?|papers|esta|visa",
+        "lines": [
+          [
+            [
+              "rares",
+              "Yes, of course. Here you go."
+            ],
+            [
+              "stefan",
+              "Here."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "work|job|employ|stay (in|here)|immigrat|live here|move here",
+        "topic": "purpose",
+        "lines": [
+          [
+            [
+              "rares",
+              "No, no — we're not working here. We're students. We go home after."
+            ],
+            [
+              "stefan",
+              "I have school. Really."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "lying|lie|really\\?|explain|doesn't add up|suspicious|sure\\?|honest",
+        "lines": [
+          [
+            [
+              "stefan",
+              "We're... not lying. I'm just nervous. Sorry."
+            ],
+            [
+              "rares",
+              "It's our first time in America. Everything we said is true."
+            ]
+          ],
+          [
+            [
+              "rares",
+              "I know it sounds a bit strange. Two kids, a stranger from the internet. But it's real, I promise."
+            ]
+          ]
+        ]
+      }
+    ],
+    "fallback": [
+      [
+        [
+          "stefan",
+          "Sorry... can you repeat the question?"
+        ]
+      ],
+      [
+        [
+          "rares",
+          "Sorry, what do you mean?"
+        ]
+      ]
+    ],
+    "media": {
+      "still": "photo/duo.jpg",
+      "idle": "video/duo_idle.mp4",
+      "talk": {
+        "rares": "video/duo_rares.mp4",
+        "stefan": "video/duo_stefan.mp4"
+      }
+    }
+  },
+  {
+    "id": "anya",
+    "title": "Anya Petrova",
+    "members": [
+      {
+        "id": "anya",
+        "name": "Anya",
+        "full": "Anya Petrova",
+        "age": 31,
+        "gender": "female",
+        "rate": 0.98,
+        "pitch": 1.2,
+        "voice": "female",
+        "photoCrop": [
+          0.37,
+          0.0,
+          0.25,
+          0.52
+        ]
+      }
+    ],
+    "trip": {
+      "destination": "Chicago, IL",
+      "duration": "one week",
+      "host": "her brother",
+      "funding": "herself"
+    },
+    "documents": [
+      {
+        "owner": "anya",
+        "type": "passport",
+        "title": "PASSPORT — Bulgaria",
+        "fields": {
+          "Name": "PETROVA, ANYA",
+          "Nationality": "Bulgaria",
+          "Date of birth": "22.06.1995",
+          "Passport No.": "384920115",
+          "Expires": "19.11.2026"
+        }
+      },
+      {
+        "owner": "anya",
+        "type": "sheet",
+        "title": "ESTA — Travel Authorization",
+        "fields": {
+          "Applicant": "PETROVA, ANYA",
+          "Status": "AUTHORIZED",
+          "Purpose": "FAMILY VISIT",
+          "Address in U.S.": "1420 W ARGYLE ST, CHICAGO",
+          "Return ticket": "SOF — booked"
+        }
+      }
+    ],
+    "assessment": {
+      "best": "deny",
+      "admit": {
+        "points": -5,
+        "note": "Her passport expired on 19.11.2026 — four days ago. An expired passport is not a valid travel document."
+      },
+      "secondary": {
+        "points": 5,
+        "note": "Reasonable: secondary can explore options (consular contact), but the passport is expired regardless."
+      },
+      "deny": {
+        "points": 10,
+        "note": "Correct by the rules: expired passport. Hard call, emotionally — that's the job."
+      }
+    },
+    "persona": "Anya Petrova, 31, a nurse from Bulgaria. Polite, exhausted, emotional, desperate. Her mother had a stroke and is in a Chicago hospital (her brother lives in Chicago).",
+    "facts": "Her passport EXPIRED 4 days ago (19.11.2026). She knows, she rushed to the airport after the hospital called. Do not mention it yourself; if the officer notices, admit it honestly and plead. Stay: one week at her brother's place (1420 W Argyle St). She pays herself. Travelling alone.",
+    "first": [
+      [
+        "anya",
+        "Good evening. Please... I need to get to Chicago tonight. Here's my passport."
+      ]
+    ],
+    "intents": [
+      {
+        "re": "stamp.*(admit|approved)",
+        "lines": [
+          [
+            [
+              "anya",
+              "Thank you... thank you so much. God bless you."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "stamp.*secondary",
+        "lines": [
+          [
+            [
+              "anya",
+              "Secondary? Okay... please, just tell me how long it takes."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "stamp.*denied",
+        "lines": [
+          [
+            [
+              "anya",
+              "No... please... she's my mother. ...I understand. You're just doing your job."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "expire|expiry|valid|date|outdated|old passport",
+        "topic": "purpose",
+        "lines": [
+          [
+            [
+              "anya",
+              "I... yes. It expired four days ago. I didn't have time, the hospital called and I came straight to the airport."
+            ]
+          ],
+          [
+            [
+              "anya",
+              "Please. She might not make it through the week. I'll renew it at the consulate first thing, I swear."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "purpose|why|reason|visit|what brings",
+        "topic": "purpose",
+        "lines": [
+          [
+            [
+              "anya",
+              "My mother had a stroke. She's in the hospital in Chicago, my brother lives there. I have to see her."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "how long|duration|days|return|ticket",
+        "topic": "duration",
+        "lines": [
+          [
+            [
+              "anya",
+              "One week. My return ticket is booked, I have to be back at work."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "where.*stay|accommodation|address|hotel|staying",
+        "topic": "accommodation",
+        "lines": [
+          [
+            [
+              "anya",
+              "With my brother. 1420 West Argyle Street, it's on the form."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "pay|money|fund|afford|cost",
+        "topic": "financial",
+        "lines": [
+          [
+            [
+              "anya",
+              "I paid myself. I'm a nurse, I have my salary... and my savings."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "together|travel(l)?ing with|alone|companion|anyone with",
+        "topic": "companion",
+        "lines": [
+          [
+            [
+              "anya",
+              "Alone. I just packed one bag and came."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "passport|documents?|papers|esta",
+        "lines": [
+          [
+            [
+              "anya",
+              "Yes, here. And the ESTA printout."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "lying|lie|explain|doesn't add up|sure\\?",
+        "lines": [
+          [
+            [
+              "anya",
+              "I'm not hiding anything. I'm just... very tired."
+            ]
+          ]
+        ]
+      }
+    ],
+    "fallback": [
+      [
+        [
+          "anya",
+          "Sorry, officer... what do you need from me?"
+        ]
+      ]
+    ],
+    "media": {
+      "still": "photo/anya.jpg",
+      "idle": "video/anya_idle.mp4",
+      "talk": {
+        "anya": "video/anya_talk.mp4"
+      }
+    }
+  },
+  {
+    "id": "viktor",
+    "title": "Viktor Halloran",
+    "members": [
+      {
+        "id": "viktor",
+        "name": "Viktor",
+        "full": "Viktor Halloran",
+        "age": 61,
+        "gender": "male",
+        "rate": 0.88,
+        "pitch": 0.6,
+        "voice": "male_old",
+        "photoCrop": [
+          0.37,
+          0.0,
+          0.22,
+          0.5
+        ]
+      }
+    ],
+    "trip": {
+      "destination": "New York, NY",
+      "duration": "three months",
+      "host": "hotel",
+      "funding": "a client"
+    },
+    "documents": [
+      {
+        "owner": "viktor",
+        "type": "passport",
+        "title": "PASSPORT — United Kingdom",
+        "fields": {
+          "Name": "HALLORAN, VIKTOR",
+          "Nationality": "United Kingdom",
+          "Date of birth": "02.01.1965",
+          "Passport No.": "531874209",
+          "Expires": "09.10.2030"
+        }
+      },
+      {
+        "owner": "viktor",
+        "type": "sheet",
+        "title": "ESTA — Travel Authorization",
+        "fields": {
+          "Applicant": "HALLORAN, VIKTOR",
+          "Status": "AUTHORIZED",
+          "Purpose": "TOURISM",
+          "Address in U.S.": "THE PLAZA HOTEL, NEW YORK",
+          "Return ticket": "NONE"
+        }
+      }
+    ],
+    "assessment": {
+      "best": "deny",
+      "admit": {
+        "points": -5,
+        "note": "He admitted to three months of paid work for a U.S. client on a tourism ESTA, with no return ticket. That's unauthorized employment."
+      },
+      "secondary": {
+        "points": 7,
+        "note": "Solid: secondary inspection to document the intended employment before a formal refusal."
+      },
+      "deny": {
+        "points": 10,
+        "note": "Correct: paid work in the U.S. is not allowed on an ESTA; no return ticket either."
+      }
+    },
+    "persona": "Viktor Halloran, 61, British consultant. Arrogant, impatient, old-fashioned authority, sighs a lot, used to people obeying him. Leather briefcase.",
+    "facts": "ESTA says TOURISM but he's actually coming to WORK for three months as a paid consultant for a New York client (who pays him and his hotel). No return ticket. If asked purpose, he says dismissively 'Business. Consulting for a client in Manhattan.' If asked duration: 'Three months, give or take.' If the officer points out ESTA/tourism or work, he gets defensive: 'Do you know who I am?'. Briefcase: 'Papers. Boring papers.'",
+    "first": [
+      [
+        "viktor",
+        "Evening. Let's not waste each other's time, young man. Passport."
+      ]
+    ],
+    "intents": [
+      {
+        "re": "stamp.*(admit|approved)",
+        "lines": [
+          [
+            [
+              "viktor",
+              "Hmph. Finally. Was that so difficult?"
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "stamp.*secondary",
+        "lines": [
+          [
+            [
+              "viktor",
+              "Secondary? This is absurd. My lawyer will hear about this."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "stamp.*denied",
+        "lines": [
+          [
+            [
+              "viktor",
+              "You'll regret this, young man. I never forget a face."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "purpose|why|reason|visit|what brings|business|tourism",
+        "topic": "purpose",
+        "lines": [
+          [
+            [
+              "viktor",
+              "Business. Consulting for a client in Manhattan. Is that sufficient?"
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "how long|duration|days|return|ticket",
+        "topic": "duration",
+        "lines": [
+          [
+            [
+              "viktor",
+              "Three months, give or take. I'll book the return when the work is done."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "where.*stay|accommodation|address|hotel|staying",
+        "topic": "accommodation",
+        "lines": [
+          [
+            [
+              "viktor",
+              "The Plaza. Naturally."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "pay|paid|money|fund|afford|cost|salary|client",
+        "topic": "financial",
+        "lines": [
+          [
+            [
+              "viktor",
+              "My client covers the hotel. And my fee, obviously. I don't work for free."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "together|travel(l)?ing with|alone|companion",
+        "topic": "companion",
+        "lines": [
+          [
+            [
+              "viktor",
+              "Alone. I prefer it."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "work|esta|doesn't add up|explain|tourism|employ|lying",
+        "lines": [
+          [
+            [
+              "viktor",
+              "Tourism, business, consulting — it's a formality, young man."
+            ]
+          ],
+          [
+            [
+              "viktor",
+              "Do you know who I am? One phone call and you'll be checking suitcases in Newark."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "bag|briefcase|luggage|carry",
+        "lines": [
+          [
+            [
+              "viktor",
+              "Papers. Boring papers. Nothing that concerns you."
+            ]
+          ]
+        ]
+      },
+      {
+        "re": "passport|documents?|papers",
+        "lines": [
+          [
+            [
+              "viktor",
+              "Obviously. Do try to read quickly."
+            ]
+          ]
+        ]
+      }
+    ],
+    "fallback": [
+      [
+        [
+          "viktor",
+          "Speak up. I haven't got all night."
+        ]
+      ]
+    ],
+    "media": {
+      "still": "photo/viktor.jpg",
+      "idle": "video/viktor_idle.mp4",
+      "talk": {
+        "viktor": "video/viktor_talk.mp4"
+      }
+    }
+  }
+]

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BORDERLINE — Voice Checkpoint</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b2420;--paper:#e8dcc0;--red:#a8322a;--green:#3f6b3a;--dark:#1b1d1c;--amber:#e0b34a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--dark);color:var(--paper);font-family:'Special Elite',monospace;overflow:hidden}
+header{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#121413;border-bottom:3px solid #000;font-family:VT323;font-size:26px;letter-spacing:2px}
+header .logo{color:var(--amber)} header .logo b{color:var(--red)}
+#hud .mode{font-size:18px;padding:2px 8px;border:2px solid currentColor;margin-left:10px}
+#app{display:grid;grid-template-columns:1.15fr 1fr;height:calc(100% - 52px)}
+body.shake #app{animation:shake .3s}
+@keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+
+/* ---------- booth ---------- */
+#booth{position:relative;overflow:hidden;background:#1d2220;border-right:4px solid #000}
+#outside{position:absolute;inset:0 0 24% 0;background:linear-gradient(#3b4a52,#56656a 55%,#6b6f66 56%,#4b4d46);overflow:hidden}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#queue{position:absolute;bottom:16%;right:4%;display:flex;gap:0;align-items:flex-end}
+#queue img{width:130px;margin-left:-55px;filter:brightness(.08) blur(1.5px);opacity:.8;animation:sway 4s ease-in-out infinite;transition:all 1s}
+#queue img:nth-child(2){animation-delay:-1.3s}#queue img:nth-child(3){animation-delay:-2.6s}
+@keyframes sway{50%{transform:translateY(-3px) rotate(1deg)}}
+#frame{position:absolute;inset:0 0 24% 0;border:26px solid #2a2f2c;border-bottom:none;box-shadow:inset 0 0 0 4px #000,inset 0 0 80px rgba(0,0,0,.7);pointer-events:none;z-index:3}
+#glass{position:absolute;inset:26px 26px 24% 26px;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.06) 32%,transparent 40%,transparent 60%,rgba(255,255,255,.04) 62%,transparent 66%);pointer-events:none;z-index:3}
+#booth .sign{position:absolute;top:34px;left:50%;transform:translateX(-50%);background:#7a1f1a;color:#f3e6c4;padding:4px 20px;font-family:VT323;font-size:26px;letter-spacing:4px;border:3px solid #000;box-shadow:0 4px 0 #000;z-index:4}
+#lamp{position:absolute;top:0;left:50%;width:600px;height:100%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 0,rgba(255,220,150,.22),transparent 60%);pointer-events:none;z-index:2;animation:flicker 7s infinite}
+@keyframes flicker{0%,93%,100%{opacity:1}94%{opacity:.5}95%{opacity:1}96%{opacity:.6}}
+#traveler{position:absolute;bottom:22%;left:50%;width:min(500px,78%);aspect-ratio:1;transform:translateX(160%);z-index:1}
+#traveler .body{width:100%;height:100%;animation:bob 3.2s ease-in-out infinite;transform-origin:50% 90%}
+#traveler.walking .body{animation:walk .42s ease-in-out infinite}
+#traveler.talking .body{animation:bob 3.2s ease-in-out infinite,talk .5s ease-in-out infinite}
+#traveler.happy .body{animation:hop .35s ease-in-out 3}
+#traveler.sad .body{transform:translateY(30px) rotate(-3deg);transition:transform .8s;animation:none}
+#traveler img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 18px rgba(0,0,0,.55))}
+#traveler .shadow{position:absolute;bottom:2%;left:22%;width:56%;height:7%;background:radial-gradient(rgba(0,0,0,.5),transparent 70%)}
+@keyframes bob{50%{transform:translateY(-6px) rotate(.4deg)}}
+@keyframes talk{50%{transform:scale(1.012) translateY(-2px)}}
+@keyframes walk{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-18px) rotate(2deg)}}
+@keyframes hop{50%{transform:translateY(-28px)}}
+#shutter{position:absolute;left:26px;right:26px;top:26px;height:calc(76% - 26px);z-index:2;transform:translateY(-102%);transition:transform .9s cubic-bezier(.6,0,.3,1);
+ background:repeating-linear-gradient(#5d625e 0 22px,#3e423f 22px 26px,#717671 26px 28px);box-shadow:0 6px 0 #000;display:flex;align-items:flex-end;justify-content:center}
+#shutter.down{transform:translateY(0)}
+#shutter span{margin-bottom:30px;background:#e0b34a;color:#000;font-family:VT323;font-size:30px;padding:2px 16px;letter-spacing:4px;border:3px solid #000}
+#counter{position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(#4a4f4b,#2f3330);border-top:6px solid #15100c;box-shadow:0 -10px 30px rgba(0,0,0,.6);z-index:4}
+#counter .slot{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:46%;height:14px;background:#0c0d0c;border-radius:3px}
+#bubble{position:absolute;left:5%;right:5%;bottom:calc(24% + 12px);display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:5}
+.line{align-self:flex-start;max-width:86%;background:var(--paper);color:var(--ink);padding:8px 12px;border:2px solid #000;font-size:17px;box-shadow:3px 3px 0 #000;animation:pop .25s}
+.line.me{align-self:flex-end;background:#c9d6c0}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+#status{position:absolute;top:84px;left:44px;font-family:VT323;font-size:22px;color:var(--amber);display:flex;gap:10px;align-items:center;z-index:5;text-shadow:0 2px 0 #000}
+.dot{width:12px;height:12px;border-radius:50%;background:#555}
+.dot.on{background:#4ade80;box-shadow:0 0 10px #4ade80}
+.dot.talk{background:var(--amber);box-shadow:0 0 12px var(--amber)}
+#counterControls{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+
+/* ---------- desk ---------- */
+#desk{position:relative;background:#5b4430;overflow:auto;padding:18px}
+.panel{background:var(--paper);color:var(--ink);border:2px solid #000;box-shadow:5px 5px 0 rgba(0,0,0,.6);padding:12px 16px;margin-bottom:14px}
+.panel h3{margin:0 0 8px;font-family:VT323;font-size:24px;letter-spacing:2px;border-bottom:2px dashed var(--ink)}
+.rules ol{margin:0;padding-left:20px;font-size:14px;line-height:1.45}
+#questions{display:flex;flex-wrap:wrap;gap:8px}
+#questions button{font-size:18px;padding:5px 10px}
+#docs{display:flex;flex-wrap:wrap;gap:14px;min-height:180px}
+.doc{position:relative;width:calc(50% - 7px);min-width:250px;color:var(--ink);border:2px solid #000;box-shadow:5px 5px 0 rgba(0,0,0,.6);padding:10px 12px;animation:slide .7s cubic-bezier(.2,.8,.3,1) both;font-size:14px}
+.doc.passport{background:linear-gradient(#cfd8c4,#bccab0)}
+.doc.permit{background:linear-gradient(#ecdcb6,#dcc89a)}
+.doc:nth-child(2){animation-delay:.25s}
+.doc.away{animation:away .6s ease-in forwards}
+@keyframes slide{from{transform:translate(-120%,-30px) rotate(-12deg);opacity:0}}
+@keyframes away{to{transform:translate(-130%,-20px) rotate(10deg);opacity:0}}
+.doc h4{margin:0 0 6px;font-family:VT323;font-size:20px;letter-spacing:1px}
+.doc .row{display:flex;justify-content:space-between;border-bottom:1px dotted rgba(0,0,0,.35);padding:2px 0;cursor:pointer}
+.doc .row:hover{background:rgba(255,230,120,.45)}
+.doc .row b{font-family:VT323;font-size:19px}
+.doc .photo{float:right;width:84px;height:84px;margin:0 0 6px 8px;border:2px solid #000;background:#8e9a8c;object-fit:cover;object-position:50% 22%;filter:sepia(.35)}
+.stamp{position:absolute;right:18px;bottom:16px;padding:4px 12px;border:4px solid currentColor;font-family:VT323;font-size:30px;letter-spacing:3px;transform:rotate(-14deg);opacity:.85;animation:stampIn .25s}
+.stamp.ok{color:var(--green)}.stamp.no{color:var(--red)}
+@keyframes stampIn{from{transform:rotate(-14deg) scale(2.5);opacity:0}}
+.empty{opacity:.6;font-size:15px;padding:20px;color:var(--paper)}
+button{font-family:VT323;font-size:22px;letter-spacing:2px;padding:8px 18px;border:3px solid #000;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 #000}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.approve{background:#7fa36f}button.deny{background:#c4554b;color:#fff}
+#stamps{display:flex;gap:12px;margin-bottom:14px}
+#stamps button{flex:1;font-size:28px;padding:12px}
+#typed{display:flex;gap:8px;margin-top:10px}
+#typed input{flex:1;font-family:'Special Elite';font-size:15px;padding:8px;border:2px solid #000;background:#f3ead4}
+.hl{background:rgba(255,220,90,.75)}
+#overlay{position:fixed;inset:0;background:rgba(10,11,10,.93);display:flex;align-items:center;justify-content:center;z-index:10}
+#overlay .card{max-width:660px;background:var(--paper);color:var(--ink);border:3px solid #000;box-shadow:8px 8px 0 #000;padding:28px 32px}
+#overlay h1{font-family:VT323;font-size:58px;margin:0;letter-spacing:5px;color:var(--red)}
+#overlay p{line-height:1.5}
+.lineup{display:flex;justify-content:center;margin:6px 0}
+.lineup img{width:120px;margin:0 -14px;animation:bob 3s ease-in-out infinite}
+.lineup img:nth-child(2n){animation-delay:-1.5s}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;padding:10px 20px;border:3px solid #000;font-family:VT323;font-size:24px;display:none;z-index:20;max-width:80%;text-align:center}
+.result{border-bottom:1px dashed #000;padding:6px 0;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">BORDER<b>LINE</b> · ARVENIA CHECKPOINT</div>
+  <div id="hud">23.11.1984 · TRAVELER <span id="num">0</span>/4 · SCORE <span id="score">0</span><span class="mode" id="modeTag">…</span></div>
+</header>
+<div id="app">
+  <section id="booth">
+    <div id="outside"><canvas id="snow"></canvas><div id="queue"></div></div>
+    <div id="traveler"><div class="shadow"></div><div class="body"><img id="face" alt=""></div></div>
+    <div id="lamp"></div><div id="glass"></div><div id="frame"></div>
+    <div id="shutter" class="down"><span>CLOSED</span></div>
+    <div class="sign">INSPECTION</div>
+    <div id="status"><span class="dot" id="dot"></span><span id="statusText">Booth closed</span></div>
+    <div id="bubble"></div>
+    <div id="counter"><div class="slot"></div>
+      <div id="counterControls">
+        <button id="nextBtn">▶ NEXT!</button>
+      </div>
+    </div>
+  </section>
+  <section id="desk">
+    <div id="stamps">
+      <button class="approve" id="approveBtn" disabled>APPROVE</button>
+      <button class="deny" id="denyBtn" disabled>DENY</button>
+    </div>
+    <div class="panel">
+      <h3>INTERROGATE <span id="micHint" style="font-size:16px;opacity:.7"></span></h3>
+      <div id="questions">
+        <button data-q="Papers, please.">📄 Papers, please</button>
+        <button data-q="Name and country of origin?">Who are you?</button>
+        <button data-q="What is the purpose of your visit?">Purpose?</button>
+        <button data-q="How long will you stay?">How long?</button>
+        <button data-q="What are you carrying in your luggage?">Luggage?</button>
+        <button data-q="Something here doesn't add up. Explain.">⚠ Doesn't add up…</button>
+      </div>
+      <div id="typed"><input id="typedIn" placeholder="…or type your own question and press Enter"></div>
+    </div>
+    <div class="panel rules">
+      <h3>RULEBOOK · TODAY 23.11.1984</h3>
+      <ol>
+        <li>Passport must <b>not be expired</b>.</li>
+        <li>Foreigners need an <b>Entry Permit</b>. Name &amp; passport number must match <b>exactly</b>.</li>
+        <li>The purpose the traveler <b>tells you</b> must match the permit.</li>
+        <li>Arvenian citizens need only a valid passport.</li>
+      </ol>
+    </div>
+    <div id="docs"><div class="empty">No documents on the desk.</div></div>
+  </section>
+</div>
+<div id="toast"></div>
+<div id="overlay"><div class="card">
+  <h1>BORDERLINE</h1>
+  <div class="lineup" id="lineup"></div>
+  <p>You are the border inspector of the Republic of Arvenia. Four travelers are waiting in the snow.<br>
+  <b>Interrogate them</b>, read their papers, catch the lies, and stamp <b style="color:#3f6b3a">APPROVE</b> or <b style="color:#a8322a">DENY</b>.</p>
+  <p style="font-size:14px;opacity:.8" id="introMode"></p>
+  <button id="startBtn">START SHIFT</button>
+</div></div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const travelers = await (await fetch("travelers.json")).json();
+
+// ---- pick voice engine: ?voice=scripted|elevenlabs, else ElevenLabs if the server has a key ----
+const forced = new URLSearchParams(location.search).get("voice");
+const cfg = await fetch("/api/config").then(r => r.json()).catch(() => ({}));
+const ENGINE = forced || (cfg.elevenlabs ? "elevenlabs" : "scripted");
+const { createVoice } = await import(ENGINE === "elevenlabs" ? "./voice-elevenlabs.js" : "./voice-scripted.js");
+$("modeTag").textContent = ENGINE === "elevenlabs" ? "🎙 ELEVENLABS LIVE" : "SCRIPTED VOICE";
+$("introMode").textContent = ENGINE === "elevenlabs"
+  ? "Every traveler is a live ElevenLabs voice agent. Allow the microphone and just talk."
+  : "Scripted mode: use the question buttons or type. (ElevenLabs voices plug in via voice-elevenlabs.js.)";
+$("micHint").textContent = ENGINE === "elevenlabs" ? "— or just speak 🎙" : "";
+
+let idx = -1, score = 0, voice = null, current = null, decided = false, results = [], blinkUntil = 0, docsOut = false;
+const preload = {};
+for (const t of travelers) for (const f of ["closed","mid","open","blink"]) { const i = new Image(); i.src = `img/${t.id}_${f}.png`; preload[`${t.id}_${f}`] = i; }
+$("lineup").innerHTML = travelers.map(t => `<img src="img/${t.id}_closed.png">`).join("");
+
+/* ---------- snow ---------- */
+const cv = $("snow"), cx = cv.getContext("2d"); let flakes = [];
+function sizeSnow(){ cv.width = cv.offsetWidth; cv.height = cv.offsetHeight; flakes = Array.from({length:110},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*2.2+.6,s:Math.random()*.7+.3})); }
+sizeSnow(); addEventListener("resize", sizeSnow);
+function snow(){ cx.clearRect(0,0,cv.width,cv.height); cx.fillStyle="rgba(255,255,255,.75)";
+  for(const f of flakes){ f.y+=f.s; f.x+=Math.sin(f.y/30)*.3; if(f.y>cv.height){f.y=-4;f.x=Math.random()*cv.width;} cx.beginPath(); cx.arc(f.x,f.y,f.r,0,7); cx.fill(); }
+  requestAnimationFrame(snow); }
+snow();
+function renderQueue(){ $("queue").innerHTML = travelers.slice(idx+1).reverse().map(t=>`<img src="img/${t.id}_closed.png">`).join(""); }
+renderQueue();
+
+/* ---------- audio fx ---------- */
+const AC = new (window.AudioContext||window.webkitAudioContext)();
+function thump(freq=90){ const o=AC.createOscillator(),g=AC.createGain(); o.type="square"; o.frequency.setValueAtTime(freq,AC.currentTime); o.frequency.exponentialRampToValueAtTime(30,AC.currentTime+.15); g.gain.setValueAtTime(.5,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.2); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+.22); }
+function buzzer(){ const o=AC.createOscillator(),g=AC.createGain(); o.type="sawtooth"; o.frequency.value=140; g.gain.setValueAtTime(.15,AC.currentTime); g.gain.linearRampToValueAtTime(0,AC.currentTime+.6); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+.6); }
+function rattle(){ const n=AC.sampleRate*.8, b=AC.createBuffer(1,n,AC.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(Math.sin(i/400)>0?.25:.08)*(1-i/n); const s=AC.createBufferSource(); s.buffer=b; s.connect(AC.destination); s.start(); }
+
+/* ---------- lip sync + blink (Blender-rendered frames) ---------- */
+function frameLoop(){
+  if (current){
+    const now = performance.now(), v = voice ? voice.volume() : 0;
+    let f = "closed";
+    if (v > 0.12) f = (Math.floor(now/90)%3===0) ? "mid" : "open";
+    else if (v > 0.03) f = "mid";
+    if (f === "closed" && now < blinkUntil) f = "blink";
+    const src = preload[`${current.id}_${f}`].src;
+    if ($("face").src !== src) $("face").src = src;
+  }
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
+(function blink(){ blinkUntil = performance.now()+130; setTimeout(blink, 2200+Math.random()*3000); })();
+
+/* ---------- helpers ---------- */
+function say(text, me=false){
+  const b = $("bubble"), d = document.createElement("div");
+  d.className = "line"+(me?" me":""); d.textContent = (me?"YOU: ":"")+text; b.appendChild(d);
+  while (b.children.length > 3) b.firstChild.remove();
+}
+function status(t, cls=""){ $("statusText").textContent = t; $("dot").className = "dot "+cls; }
+function toast(t, ms=2500){ const e=$("toast"); e.textContent=t; e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display="none",ms); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const tr = $("traveler");
+function pose(cls){ tr.className = cls; }
+function move(x, ms, ease="cubic-bezier(.3,.7,.3,1)"){ tr.style.transition = `transform ${ms}ms ${ease}`; tr.style.transform = `translateX(${x})`; return wait(ms); }
+function setControls(on){ for (const id of ["approveBtn","denyBtn","typedIn"]) $(id).disabled = !on; document.querySelectorAll("#questions button").forEach(b=>b.disabled=!on); }
+
+function renderDocs(t){
+  const box = $("docs"); box.innerHTML = "";
+  for (const d of t.documents){
+    const el = document.createElement("div"); el.className = "doc "+d.type;
+    el.innerHTML = (d.type==="passport" ? `<img class="photo" src="img/${t.id}_closed.png">` : "") + `<h4>${d.title}</h4>` +
+      Object.entries(d.fields).map(([k,v])=>`<div class="row" data-k="${k}" data-v="${v}"><span>${k}</span><b>${v}</b></div>`).join("");
+    el.querySelectorAll(".row").forEach(r => r.onclick = () => {
+      r.classList.toggle("hl");
+      voice?.context(`The inspector is pointing at the "${r.dataset.k}" field on your ${d.type} which reads "${r.dataset.v}".`);
+    });
+    box.appendChild(el);
+  }
+}
+function handOverDocs(){
+  if (!current || docsOut) return; docsOut = true;
+  renderDocs(current); thump(200);
+  voice?.context("You have just slid your documents across the counter to the inspector.");
+}
+
+/* ---------- inspector speech (buttons / typing; with ElevenLabs the mic also works) ---------- */
+function ask(text){
+  if (!voice || decided) return;
+  say(text, true);
+  if (/paper|document|passport|permit|acte|buletin/i.test(text)) setTimeout(handOverDocs, 700);
+  voice.send(text);
+}
+document.querySelectorAll("#questions button").forEach(b => b.onclick = () => ask(b.dataset.q));
+$("typedIn").onkeydown = e => { if (e.key==="Enter" && e.target.value.trim()){ ask(e.target.value.trim()); e.target.value=""; } };
+
+/* ---------- flow ---------- */
+async function next(){
+  $("nextBtn").disabled = true;
+  idx++;
+  if (idx >= travelers.length) return finish();
+  current = travelers[idx]; decided = false; docsOut = false;
+  $("num").textContent = idx+1; $("bubble").innerHTML = "";
+  $("docs").innerHTML = `<div class="empty">No documents on the desk. Ask for their papers.</div>`;
+  renderQueue();
+  // walk in from the queue, then the shutter rolls up
+  tr.style.transition = "none"; tr.style.transform = "translateX(160%)"; void tr.offsetWidth;
+  pose("walking"); await move("-50%", 1700); pose("");
+  rattle(); $("shutter").classList.remove("down"); await wait(900);
+  status("Connecting…");
+  try {
+    voice = await createVoice(current, {
+      onLine: (text, who) => {
+        say(text, who === "user");
+        if (who === "user" && /paper|document|passport|permit|acte|buletin/i.test(text)) setTimeout(handOverDocs, 700);
+      },
+      onMode: m => {
+        if (decided) return;
+        pose(m === "speaking" ? "talking" : "");
+        status(m === "speaking" ? `${current.name.split(" ")[0]} is talking…` : (voice?.live ? "LIVE · your turn — speak" : "Your turn — ask a question"), m === "speaking" ? "talk" : "on");
+      },
+    });
+    status(voice.live ? "LIVE · speak to the traveler" : "Your turn — ask a question", "on");
+  } catch(e){ console.error(e); toast("Voice offline: "+e.message, 5000); status("Voice offline"); }
+  setControls(true);
+}
+
+async function decide(choice){
+  if (decided || !current) return; decided = true;
+  setControls(false);
+  if (!docsOut) handOverDocs();
+  await wait(docsOut ? 0 : 500);
+  thump(); setTimeout(()=>thump(70),120);
+  document.body.classList.add("shake"); setTimeout(()=>document.body.classList.remove("shake"),320);
+  document.querySelector(".doc.passport").insertAdjacentHTML("beforeend", `<div class="stamp ${choice==="approve"?"ok":"no"}">${choice==="approve"?"APPROVED":"DENIED"}</div>`);
+  const correct = choice === current.verdict;
+  if (correct) score += 10; else { score -= 5; setTimeout(buzzer, 400); toast("CITATION: "+current.reason, 5000); }
+  $("score").textContent = score;
+  results.push({t: current, choice, correct});
+  pose(choice === "approve" ? "happy" : "sad");
+  if (voice) {
+    voice.send(`(The inspector stamps your passport: ENTRY ${choice==="approve"?"APPROVED. You may enter Arvenia":"DENIED. You must turn back"}.)`);
+    // wait for the reaction line to finish (max ~12s)
+    await wait(1500);
+    let quiet = 0;
+    for (let i=0;i<48;i++){ await wait(250); quiet = voice.volume() > 0.01 ? 0 : quiet+250; if (quiet >= 1250) break; }
+  } else await wait(1500);
+  voice?.end(); voice = null;
+  // take papers back, then walk: approved → into Arvenia (left), denied → back out (right)
+  document.querySelectorAll(".doc").forEach(d => d.classList.add("away"));
+  await wait(500);
+  pose("walking");
+  await move(choice === "approve" ? "-260%" : "200%", 1500, "cubic-bezier(.5,0,.8,.6)");
+  pose(""); current = null; $("face").removeAttribute("src");
+  rattle(); $("shutter").classList.add("down"); $("bubble").innerHTML = "";
+  $("docs").innerHTML = `<div class="empty">No documents on the desk.</div>`;
+  status(idx+1 < travelers.length ? "Booth idle — call the next traveler" : "That was the last one");
+  $("nextBtn").textContent = idx+1 < travelers.length ? "▶ NEXT!" : "END SHIFT";
+  $("nextBtn").disabled = false;
+}
+
+function finish(){
+  current = null; status("Shift over");
+  const correct = results.filter(r=>r.correct).length;
+  $("overlay").innerHTML = `<div class="card"><h1>SHIFT OVER</h1>
+   <p>Score: <b>${score}</b> · Correct decisions: <b>${correct}/${results.length}</b></p>
+   ${results.map(r=>`<div class="result">${r.correct?"✅":"❌"} <b>${r.t.name}</b> — you ${r.choice==="approve"?"approved":"denied"}<br><span style="font-size:13px;opacity:.75">${r.t.reason}</span></div>`).join("")}
+   <p style="margin-top:16px"><button onclick="location.reload()">NEW SHIFT</button></p></div>`;
+  $("overlay").style.display = "flex";
+}
+
+setControls(false);
+$("startBtn").onclick = async () => {
+  AC.resume();
+  if (ENGINE === "elevenlabs") { try { await navigator.mediaDevices.getUserMedia({audio:true}); } catch(e){ toast("Mic blocked — use the buttons", 4000); } }
+  $("overlay").style.display = "none"; status("Booth idle — call the next traveler");
+};
+$("nextBtn").onclick = next;
+$("approveBtn").onclick = () => decide("approve");
+$("denyBtn").onclick = () => decide("deny");
+</script>
+</body>
+</html>
