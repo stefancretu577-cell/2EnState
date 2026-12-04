@@ -6,8 +6,25 @@ import { Conversation } from "https://esm.sh/@elevenlabs/client";
 const ascii = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z]/g, "");
 
 export async function createVoice(enc, { onLine, onMode, onTopic = () => {} }) {
-  const r = await fetch(`/api/signed-url?encounter=${enc.id}`).then(r => r.json());
-  if (!r.signedUrl) throw new Error(r.error || "no signed url");
+  // With an API key on the server: per-encounter agent via signed URL.
+  // Without: the shared public "hackathon" agent, configured per encounter through overrides.
+  const cfg = await fetch("/api/config").then(r => r.json()).catch(() => ({}));
+  let session;
+  if (cfg.apiKey) {
+    const r = await fetch(`/api/signed-url?encounter=${enc.id}`).then(r => r.json());
+    if (!r.signedUrl) throw new Error(r.error || "no signed url");
+    session = { signedUrl: r.signedUrl };
+  } else {
+    const s = await fetch(`/api/session?encounter=${enc.id}`).then(r => r.json());
+    if (!s.agentId) throw new Error(s.error || "no agent");
+    session = {
+      agentId: s.agentId,
+      overrides: {
+        agent: { prompt: { prompt: s.prompt }, firstMessage: s.firstMessage },
+        tts: { voiceId: s.voiceId, ...(s.supportedVoices ? { supportedVoices: s.supportedVoices } : {}) },
+      },
+    };
+  }
   const byTag = Object.fromEntries(enc.members.map(m => [ascii(m.name).toLowerCase(), m.id]));
   let mode = "listening", current = null;
 
@@ -20,7 +37,7 @@ export async function createVoice(enc, { onLine, onMode, onTopic = () => {} }) {
   }
 
   const conv = await Conversation.startSession({
-    signedUrl: r.signedUrl,
+    ...session,
     connectionType: "websocket",
     onModeChange: m => { mode = m.mode; if (mode !== "speaking") current = null; onMode(mode === "speaking" ? "speaking" : "listening", current); },
     onMessage: m => {
